@@ -870,4 +870,7 @@ KATALOG = {
         "❓ <b>Hace falta aclarar</b> · {item}\n{titel}\nLas preguntas están en el ticket. Responde allí y quita la etiqueta «klaerung»; después avanza sin más preguntas."),
     "🔴 Volle CI auf main rot · {item} – Bug eingereiht (ohne Vorrang).": ("🔴 Full CI on main is red · {item} – bug queued (no priority).",
                                                                        "🔴 CI completa en main en rojo · {item} – bug en cola (sin prioridad)."),
+    "⏱ Volle CI auf main · {projekt}: Zeitlimit erreicht ({minuten} Min.) – kein Bug angelegt. Protokoll: {log}": (
+        "⏱ Full CI on main · {projekt}: time limit reached ({minuten} min) – no bug created. Log: {log}",
+        "⏱ CI completa en main · {projekt}: límite de tiempo alcanzado ({minuten} min) – no se creó ningún bug. Registro: {log}"),
 }
