@@ -1417,7 +1417,9 @@ def collect(cfg):
                     jobs.append(dict(project=p, wid=it["id"], title=title(it), prio=PRIO["ANALYSE"], phase="ANALYSE"))
                 continue
             prs = [x["pullRequestId"] for x in eigene_prs(p, it)] if it["fields"]["System.State"] == "Active" else linked_pr_ids(it)
-            if st == "Active" and is_host_owned(it) and has_tag(it, "changes-requested"):
+            # Auch „In Review“ mit changes-requested (Review nicht bestanden, Nacharbeit danach blockiert und per „Erneut
+            # versuchen“ freigegeben): sonst passte das Item zu keinem Job und hing (28.11.: zwei Tickets über eine Stunde).
+            if st in ("Active", "In Review") and is_host_owned(it) and has_tag(it, "changes-requested"):
                 jobs.append(dict(project=p, wid=it["id"], title=title(it), prio=PRIO["NACHARBEIT"], phase="NACHARBEIT"))
             elif st == "Planning" and is_host_owned(it):
                 jobs.append(dict(project=p, wid=it["id"], title=title(it), prio=PRIO["PLAN_RESUME"], phase="PLAN"))
@@ -2996,7 +2998,7 @@ def nacht_ci_faellig(cfg):
     if stunde is not None and datetime.now().hour == stunde:
         jobs += [dict(project=p, wid=None, pr=None, title="Nächtliche Voll-CI auf main", prio=PRIO["NACHTCI"], phase="NACHTCI")
                  for p in cfg["projects"] if p.get("ci") and erledigt.get(p["project"]) != heute]
-    abstand = cfg.get("integration_ci_min", 60)
+    abstand = cfg.get("integration_ci_min", 360)
     if abstand:
         stand = read_json("integration_ci")
         for p in cfg["projects"]:
@@ -3032,10 +3034,18 @@ def job_nachtci(cfg, job):
     env = node_env({"VITEST_MAX_WORKERS": str(cfg.get("vitest_workers", 4)), "CI_FULL_ENVIRONMENT": "1"})
     env.pop("CI", None)
     with worktree(p, "origin/main", "main-nachtci") as wt:
-        rc, reason = run_logged(["bash", p["ci"]], wt, lp, cfg["timeouts_min"]["CI"] * 60 + 30 * 60, env=env)
+        # Die volle Suite (frischer Klon, E2E aller Apps, Storybook, Figma, Volltest der Umgebung) dauert deutlich länger
+        # als eine PR-Prüfung: eigenes Zeitlimit (Standard 180 Min.).
+        rc, reason = run_logged(["bash", p["ci"]], wt, lp, cfg.get("voll_ci_timeout_min", 180) * 60, env=env)
     journal("nacht_ci", projekt=p["project"], rc=rc, grund=reason, log=str(lp), art=job.get("art") or "nacht")
     if rc == 0 and not reason:
         push_recent(f"{'🧪' if nach_merge else '🌙'} {p['project']} {'volle CI nach Merges' if nach_merge else 'Nacht-CI'} auf main grün")
+        return
+    if reason == "timeout":
+        # Zeitlimit ist kein Testfehler: kein Bug-Ticket (28.11.: daraus entstand Arbeit für die Agenten, KUN-31).
+        log(f"Volle CI {p['project']}: Zeitlimit ({cfg.get('voll_ci_timeout_min', 180)} Min.) – kein Bug, nur Hinweis")
+        notify(tr("⏱ Volle CI auf main · {projekt}: Zeitlimit erreicht ({minuten} Min.) – kein Bug angelegt. Protokoll: {log}",
+                  projekt=esc(p["project"]), minuten=cfg.get("voll_ci_timeout_min", 180), log=esc(str(lp))), projekt=p["project"])
         return
     titel = "Nächtliche Voll-CI auf main ist rot"        # ein gemeinsamer Bug für Nacht- und Integrationslauf
     vorhanden = ado.offenes_item_mit_titel(p["project"], titel)

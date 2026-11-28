@@ -73,6 +73,29 @@ assert "expedite" not in NEU[-1]["System.Tags"] and "Microsoft.VSTS.Common.Stack
 D.job_nachtci(dict(cfg, voll_ci_bug_vorrang=True), {"project": P})
 assert "expedite" in NEU[-1]["System.Tags"] and UPDATES[-1].get("Microsoft.VSTS.Common.StackRank") == 5
 
+# 3b) Zeitlimit der vollen CI ist kein Testfehler → kein Bug-Ticket, eigenes Zeitlimit
+ZEIT = []
+D.run_logged = lambda cmd, wt, lp, timeout, **k: ZEIT.append(timeout) or (-15, "timeout")
+vorher = len(NEU)
+D.job_nachtci(cfg, {"project": P, "art": "integration", "sha": "abc"})
+assert len(NEU) == vorher and ZEIT[-1] == 180 * 60, (NEU, ZEIT)
+D.job_nachtci(dict(cfg, voll_ci_timeout_min=240), {"project": P, "art": "integration", "sha": "abc"})
+assert ZEIT[-1] == 240 * 60
+
+# 3c) „In Review“ mit changes-requested → Nacharbeit (vorher passte das Item zu keinem Job und hing)
+class FakeAdo2(FakeAdo):
+    def offene_item_ids(s, proj): return [10]
+    def items(s, proj, ids):
+        return [{"id": 10, "fields": {"System.State": "In Review", "System.Title": "T10",
+                                      "System.Tags": "changes-requested", "Custom.Agent": "dev-agent/host-test"},
+                 "relations": []}]
+    def active_prs(s, *a): return []
+    def comments(s, *a, **k): return []
+D.ado = FakeAdo2()
+D.is_host_owned = lambda it: True
+jobs, _ = D.collect({"projects": [P]})
+assert [(j["phase"], j["wid"]) for j in jobs if j["phase"] == "NACHARBEIT"] == [("NACHARBEIT", 10)], jobs
+
 # 4) Keine Leitplanken-Tickets ohne ausdrücklichen Schalter
 quelle = open(D.__file__, encoding="utf-8").read()
 assert 'if cfg.get("pruef_tickets", False):' in quelle

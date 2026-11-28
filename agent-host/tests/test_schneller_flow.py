@@ -18,7 +18,7 @@ def setze(daten):
 P = {"project": "SHOP", "repo_id": "r", "path": "/nicht-da", "ci": "scripts/ci.sh"}
 STAND = {"sha": "aaa"}
 D.main_stand = lambda p: STAND["sha"]
-cfg = {"projects": [P], "nacht_ci_stunde": None}
+cfg = {"projects": [P], "nacht_ci_stunde": None, "integration_ci_min": 60}
 faellig = lambda c=cfg: [(j["title"], j.get("art"), j.get("sha")) for j in D.nacht_ci_faellig(c)]
 
 # 1) Noch nie gelaufen → volle CI nach Merges fällig (niedrigste Priorität)

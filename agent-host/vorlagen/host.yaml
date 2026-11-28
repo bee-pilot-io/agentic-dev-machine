@@ -25,7 +25,8 @@ wip_in_review: 3
 max_runs_per_phase: 4
 max_review_rounds: 2
 pr_ci: schnell            # schnell: PR-CI nur Build + geänderter Bereich (CI_SCHNELL=1), volle Suite nachgelagert | voll
-integration_ci_min: 60    # volle CI auf main nach Merges höchstens alle N Minuten (0 = nur nachts)
+integration_ci_min: 360   # volle CI auf main nach Merges höchstens alle N Minuten (0 = nur nachts)
+voll_ci_timeout_min: 180  # Zeitlimit der vollen CI (Zeitlimit = Hinweis, kein Bug-Ticket)
 klaerung_backlog: true    # Fragen nur in der Planung: Ticket → Backlog + Label „klaerung“, Antwort im Ticket, Label entfernen
 bereich_bis_merge: true   # Bereiche bleiben bis zum Merge belegt → keine Merge-Konflikte durch parallele Arbeit
 lernen_takt: gebuendelt   # Lernen nachts (lern_stunde) oder im Leerlauf | sofort
