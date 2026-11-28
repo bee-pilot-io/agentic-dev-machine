@@ -868,4 +868,6 @@ KATALOG = {
     "❓ <b>Klärung nötig</b> · {item}\n{titel}\nDie Fragen stehen im Ticket. Antworten dort, dann Label „klaerung“ entfernen – danach läuft es ohne Rückfragen durch.": (
         "❓ <b>Clarification needed</b> · {item}\n{titel}\nThe questions are in the ticket. Answer there, then remove the label “klaerung” – after that it runs through without further questions.",
         "❓ <b>Hace falta aclarar</b> · {item}\n{titel}\nLas preguntas están en el ticket. Responde allí y quita la etiqueta «klaerung»; después avanza sin más preguntas."),
+    "🔴 Volle CI auf main rot · {item} – Bug eingereiht (ohne Vorrang).": ("🔴 Full CI on main is red · {item} – bug queued (no priority).",
+                                                                       "🔴 CI completa en main en rojo · {item} – bug en cola (sin prioridad)."),
 }
