@@ -2458,6 +2458,10 @@ def job_ci(cfg, job):
     set_running(job, log=str(lp))
     ado.post_status(p["project"], p["repo_id"], pr["pullRequestId"], "ci", "pending", "CI läuft auf dem Agent-Host", it_id)
     env = node_env({"VITEST_MAX_WORKERS": str(cfg.get("vitest_workers", 4))})
+    # Schnellprüfung im PR (Grundsatz: gleichmäßiger Fluss): nur Build und die Prüfungen des geänderten Bereichs. Die volle
+    # CI läuft nachgelagert auf main (nacht_ci_faellig). Das CI-Skript des Projekts wertet CI_SCHNELL aus.
+    if p.get("pr_ci", cfg.get("pr_ci", "schnell")) == "schnell":
+        env["CI_SCHNELL"] = "1"
     # Nach Nacharbeit: teure Schritte (Volltest, Figma, E2E) nur, wenn sich seit dem letzten grünen Lauf dieses PRs etwas
     # in ihren Pfaden geändert hat (scripts/ci.sh wertet CI_SINCE aus; günstige Prüfungen laufen immer).
     gruen = (mem(p, wid).get(f"ci_gruen_pr_{pr['pullRequestId']}") if wid else None)
@@ -2886,31 +2890,67 @@ def escalate_to_human(p, wid, titel, grund, ohne_lotse=False):
 # Härtetests (Volltest der Umgebung, Dashboard, Figma-Vergleich aller Bausteine, Schwachstellen, Selbsttests) laufen im PR
 # nicht mehr. Einmal pro Nacht läuft die volle CI auf main (CI_FULL_ENVIRONMENT=1). Rot → Bug mit expedite.
 
+def main_stand(p):
+    """Commit von origin/main in der Haupt-Arbeitskopie (ohne Netz; der Dispatcher holt main ohnehin regelmäßig)."""
+    try:
+        return git(Path(os.path.expanduser(p["path"])), "rev-parse", "origin/main", timeout=30).stdout.strip() or None
+    except Exception:
+        return None
+
+
 def nacht_ci_faellig(cfg):
+    """Volle CI auf main: einmal nachts und – damit die PR-CI schnell bleiben kann – nachgelagert nach Merges
+    (integration_ci_min, Standard 60: höchstens so oft, und nur wenn sich main seit dem letzten Lauf geändert hat).
+    Niedrigste Priorität: die Schnellprüfungen der PRs gehen immer vor."""
+    jobs = []
     stunde = cfg.get("nacht_ci_stunde", 2)
-    if stunde is None or datetime.now().hour != stunde:
-        return []
     heute = datetime.now().date().isoformat()
     erledigt = read_json("nacht_ci")
-    return [dict(project=p, wid=None, pr=None, title="Nächtliche Voll-CI auf main", prio=PRIO["NACHTCI"], phase="NACHTCI")
-            for p in cfg["projects"] if p.get("ci") and erledigt.get(p["project"]) != heute]
+    if stunde is not None and datetime.now().hour == stunde:
+        jobs += [dict(project=p, wid=None, pr=None, title="Nächtliche Voll-CI auf main", prio=PRIO["NACHTCI"], phase="NACHTCI")
+                 for p in cfg["projects"] if p.get("ci") and erledigt.get(p["project"]) != heute]
+    abstand = cfg.get("integration_ci_min", 60)
+    if abstand:
+        stand = read_json("integration_ci")
+        for p in cfg["projects"]:
+            if not p.get("ci") or any(j["project"] is p for j in jobs) or p.get("pr_ci", cfg.get("pr_ci", "schnell")) != "schnell":
+                continue
+            letzt = stand.get(p["project"]) or {}
+            try:
+                alt = (datetime.now() - datetime.fromisoformat(letzt["zeit"])).total_seconds() / 60 if letzt.get("zeit") else None
+            except ValueError:
+                alt = None
+            if alt is not None and alt < abstand:
+                continue
+            sha = main_stand(p)
+            if sha and sha != letzt.get("sha"):
+                jobs.append(dict(project=p, wid=None, pr=None, title="Volle CI auf main (nach Merges)", prio=PRIO["NACHTCI"],
+                                 phase="NACHTCI", art="integration", sha=sha))
+    return jobs
 
 
 def job_nachtci(cfg, job):
     p = job["project"]
-    with locked_json("nacht_ci") as n:
-        n[p["project"]] = datetime.now().date().isoformat()
-    lp = LOG_DIR / f"{datetime.now():%Y-%m-%d}" / f"{p['project']}-main-nachtci-{datetime.now():%H%M%S}.log"
+    nach_merge = job.get("art") == "integration"
+    if nach_merge:
+        with locked_json("integration_ci") as n:
+            n[p["project"]] = {"zeit": datetime.now().isoformat(timespec="seconds"), "sha": job.get("sha")}
+    else:
+        with locked_json("nacht_ci") as n:
+            n[p["project"]] = datetime.now().date().isoformat()
+        with locked_json("integration_ci") as n:        # der Nachtlauf prüft main ebenfalls vollständig
+            n[p["project"]] = {"zeit": datetime.now().isoformat(timespec="seconds"), "sha": main_stand(p)}
+    lp = LOG_DIR / f"{datetime.now():%Y-%m-%d}" / f"{p['project']}-main-{'integration' if nach_merge else 'nacht'}ci-{datetime.now():%H%M%S}.log"
     set_running(job, log=str(lp))
     env = node_env({"VITEST_MAX_WORKERS": str(cfg.get("vitest_workers", 4)), "CI_FULL_ENVIRONMENT": "1"})
     env.pop("CI", None)
     with worktree(p, "origin/main", "main-nachtci") as wt:
         rc, reason = run_logged(["bash", p["ci"]], wt, lp, cfg["timeouts_min"]["CI"] * 60 + 30 * 60, env=env)
-    journal("nacht_ci", projekt=p["project"], rc=rc, grund=reason, log=str(lp))
+    journal("nacht_ci", projekt=p["project"], rc=rc, grund=reason, log=str(lp), art=job.get("art") or "nacht")
     if rc == 0 and not reason:
-        push_recent(f"🌙 {p['project']} Nacht-CI auf main grün")
+        push_recent(f"{'🧪' if nach_merge else '🌙'} {p['project']} {'volle CI nach Merges' if nach_merge else 'Nacht-CI'} auf main grün")
         return
-    titel = "Nächtliche Voll-CI auf main ist rot"
+    titel = "Nächtliche Voll-CI auf main ist rot"        # ein gemeinsamer Bug für Nacht- und Integrationslauf
     vorhanden = ado.offenes_item_mit_titel(p["project"], titel)
     if vorhanden:
         ado.add_comment(p["project"], vorhanden, f"**Agent-Host:** Nacht-CI erneut rot ({datetime.now():%d.%m.}).\n\n```\n{log_tail(lp, 40)[-3000:]}\n```")
