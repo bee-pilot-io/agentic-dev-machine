@@ -1,0 +1,372 @@
+#!/usr/bin/env python3
+"""Einrichtungsassistent: ein Projekt an DIESEN Rechner anschließen (bestehendes oder neues ADO-Projekt).
+Läuft als ADMIN-Benutzer (nicht als Agent). Idempotent – kann jederzeit erneut gestartet werden.
+
+  projekt-einrichten --projekt NAME [--repo REPO] [--neu] [--ci scripts/ci.sh]          # ADO-Rechner
+  projekt-einrichten --projekt NAME --ado-projekt ADO --team "X Team" --repo REPO       # ADO: weiteres Team (eigenes Board)
+                                                                                         # in einem bestehenden ADO-Projekt
+  projekt-einrichten --projekt NAME --linear-team KEY --github-repo OWNER/NAME [--ci …] # Linear-Rechner
+  projekt-einrichten --projekt NAME --bot-token        # Telegram-Bot-Token des Projekts hinterlegen (verdeckte Eingabe)
+  projekt-einrichten --projekt NAME --live|--beobachten # Modus umschalten (lokal, sofort wirksam)
+
+Schritte: 1 ADO-Projekt (Prozess, Board, Abfragen, Vorlagen, Policies, Agent-Konto, Sammel-Ticket)
+          2 Produkt-Repo: Grundgerüst bei leerem Repo (CLAUDE.md, AGENTS.md, hosting.yaml, Erkenntnisse)
+          3 Projektdatei projekte/<projekt>.yaml in der Rechner-Konfiguration (~/.config/agent-host/rechner, nur auf
+            diesem Rechner, mit lokaler Git-Historie; Modus „Beobachtung“)
+          4 Arbeitskopie beim Agent-Benutzer
+          5 Telegram-Bot (Mensch: @BotFather) → --bot-token
+          6 Bereitschafts-Prüfung
+"""
+import argparse, base64, getpass, json, os, subprocess, sys, tempfile, urllib.request
+from pathlib import Path
+
+HIER = Path(__file__).resolve().parent
+REPO_AH = HIER.parent                                   # installierte Version (agent-host/ im Monorepo): Vorlagen
+ENV = Path(os.path.expanduser(os.environ.get("AGENT_HOST_UPDATER_ENV", "~/.config/agent-host/updater.env")))
+
+
+def env():
+    d = {}
+    if ENV.exists():
+        for line in ENV.read_text().splitlines():
+            if "=" in line and not line.strip().startswith("#"):
+                k, v = line.split("=", 1)
+                d[k.strip()] = v.strip()
+    return d
+
+
+E = env()
+RECHNER = E.get("AGENT_HOST_RECHNER")
+RECHNER_DIR = Path(os.path.expanduser(E.get("RECHNER_DIR", "~/.config/agent-host/rechner")))
+
+
+def host_org():
+    try:
+        import yaml
+        return (yaml.safe_load((RECHNER_DIR / "host.yaml").read_text()) or {}).get("org") or ""
+    except Exception:
+        return ""
+
+AGENT = E.get("AGENT_USER", "agent")
+
+
+def schritt(t):
+    print(f"\n━━ {t}")
+
+
+def sh(*cmd, check=True, cwd=None, input_=None):
+    r = subprocess.run(cmd, cwd=cwd, input=input_, capture_output=True, text=True)
+    if check and r.returncode != 0:
+        sys.exit(f"FEHLER: {' '.join(cmd[:4])} → {r.stderr.strip()[-400:]}")
+    return r
+
+
+def als_agent(skript, input_=None):
+    return subprocess.run(["sudo", "-n", "-u", AGENT, "-H", "bash", "-c", skript], input=input_,
+                          capture_output=True, text=True)
+
+
+def ado(method, url, body=None):
+    pat = Path(os.path.expanduser("~/.config/ado/pat")).read_text().strip()
+    r = urllib.request.Request(url, data=json.dumps(body).encode() if body is not None else None, method=method,
+                               headers={"Authorization": "Basic " + base64.b64encode(f":{pat}".encode()).decode(),
+                                        "Content-Type": "application/json"})
+    with urllib.request.urlopen(r, timeout=60) as resp:
+        raw = resp.read()
+        return json.loads(raw) if raw else {}
+
+
+def projektdatei(a):
+    return RECHNER_DIR / "projekte" / f"{a.projekt}.yaml"
+
+
+def lies_projektdatei(a):
+    import yaml
+    f = projektdatei(a)
+    return (yaml.safe_load(f.read_text()) or {}) if f.exists() else {}
+
+
+def lokal_setzen(a, **werte):
+    """Übersteuerung in config.local.json beim Agenten (sofort wirksam, nicht versioniert)."""
+    skript = ("cd ~/agent-host && python3 - <<'PY'\nimport json, pathlib\np=pathlib.Path('config.local.json')\n"
+              "d=json.loads(p.read_text()) if p.exists() else {}\n"
+              f"d.setdefault('projekte',{{}}).setdefault({a.projekt!r},{{}}).update({werte!r})\n"
+              "p.write_text(json.dumps(d,indent=2))\nprint('gesetzt:', d['projekte'])\nPY")
+    print(als_agent(skript).stdout.strip())
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--projekt", required=True)
+    ap.add_argument("--repo")
+    ap.add_argument("--org", default=None, help="Standard: org aus der Rechner-Konfiguration (host.yaml)")
+    ap.add_argument("--neu", action="store_true", help="ADO-Projekt anlegen, falls es fehlt")
+    ap.add_argument("--ci", default="scripts/ci.sh", help="Prüfskript des Repos (lokale CI)")
+    ap.add_argument("--bot-token", action="store_true")
+    ap.add_argument("--live", action="store_true")
+    ap.add_argument("--ado-projekt", help="ADO: bestehendes ADO-Projekt, in dem dieses Projekt als weiteres Team läuft")
+    ap.add_argument("--team", help="ADO: Team bzw. Board (Standard: '<Projekt> Team')")
+    ap.add_argument("--bereich", help="ADO: Bereich des Teams (Standard bei --ado-projekt: '<ADO-Projekt>\\<Team>')")
+    ap.add_argument("--linear-team", help="Linear: Team-Key (z. B. WEB) – Issues dieses Teams steuern das Projekt")
+    ap.add_argument("--github-repo", help="Linear: Code-Repo auf GitHub (owner/name)")
+    ap.add_argument("--reviewer", help="Linear: GitHub-Login des Menschen für Freigaben (optional)")
+    ap.add_argument("--ohne-rueckfragen", action="store_true", help="keine Eingaben erwarten (Aufruf aus dem Dashboard)")
+    ap.add_argument("--beobachten", action="store_true")
+    a = ap.parse_args()
+    a.repo = a.repo or a.projekt
+    a.org = a.org or host_org()
+    if not RECHNER:
+        sys.exit(f"FEHLER: {ENV} fehlt oder ohne AGENT_HOST_RECHNER – zuerst den Rechner einrichten (Wiki).")
+
+    if a.bot_token:
+        schritt(f"Telegram-Bot für {a.projekt}")
+        tok = getpass.getpass("Bot-Token von @BotFather (Eingabe verdeckt): ").strip()
+        if ":" not in tok:
+            sys.exit("Das sieht nicht nach einem Bot-Token aus.")
+        r = als_agent(f"umask 077; mkdir -p ~/.config/telegram; cat > ~/.config/telegram/{a.projekt}.token; wc -c < ~/.config/telegram/{a.projekt}.token", tok)
+        print(f"   gespeichert ({r.stdout.strip()} Zeichen). Das Selbst-Update startet den Bot-Dienst (≤ 5 Min.) –")
+        print("   oder sofort: aktualisieren --erzwingen. Danach dem Bot in Telegram /start schicken.")
+        return
+    if a.live or a.beobachten:
+        lokal_setzen(a, mode="live" if a.live else "observe")
+        print(f"   wirkt bei der nächsten Abfrage des Dispatchers (≤ 2 Min.). Dauerhaft: mode in {projektdatei(a)} ändern.")
+        return
+
+    if a.linear_team or a.github_repo or tracker() == "linear":
+        return linear_einrichten(a)
+
+    # 1 ── ADO
+    schritt(f"1/6 ADO-Projekt {a.projekt} einrichten")
+    erg_datei = Path(tempfile.mkstemp(suffix=".json")[1])
+    ado_name = a.ado_projekt or a.projekt
+    team = a.team or (f"{a.projekt} Team" if not a.ado_projekt else None)
+    if a.ado_projekt and not team:
+        sys.exit("Weiteres Team in einem ADO-Projekt: --team angeben (z. B. --team 'Website Team').")
+    bereich = a.bereich or (f"{ado_name}\\{team}" if a.ado_projekt else None)
+    cmd = [sys.executable, str(HIER / "ado_projekt.py"), "--projekt", ado_name, "--repo", a.repo, "--org", a.org,
+           "--team", team, "--json", str(erg_datei)] + (["--neu"] if a.neu else []) + (["--bereich", bereich] if bereich else [])
+    subprocess.run(cmd)
+    erg = json.loads(erg_datei.read_text() or "{}")
+    if not erg.get("repo_id"):
+        sys.exit("FEHLER: ADO-Einrichtung ohne Repo-ID – Ausgabe oben prüfen.")
+
+    # 2 ── Produkt-Repo
+    schritt(f"2/6 Produkt-Repo {a.repo}")
+    url = f"https://dev.azure.com/{a.org}/{ado_name}/_git/{a.repo}"
+    refs = sh("git", "ls-remote", "--heads", url, "main", check=False).stdout.strip()
+    if refs:
+        print("   hat bereits main – Grundgerüst wird nicht angelegt. Das zentrale Regelwerk setzt der Dispatcher")
+        print("   in jede Arbeitskopie (Regel 10), ein Submodul .agent-rules ist nicht nötig.")
+    else:
+        with tempfile.TemporaryDirectory() as t:
+            sh("git", "init", "-q", "-b", "main", t)
+            vorl = REPO_AH / "vorlagen" / "produkt-repo"
+            for f in vorl.rglob("*"):
+                if f.is_file():
+                    ziel = Path(t) / f.relative_to(vorl)
+                    ziel.parent.mkdir(parents=True, exist_ok=True)
+                    ziel.write_text(f.read_text().replace("$PROJECT", a.projekt).replace("$REPO", a.repo).replace("$ORG", a.org))
+            sh("git", "-C", t, "add", "-A")
+            sh("git", "-C", t, "commit", "-q", "-m", "Grundgerüst für agentische Entwicklung (Einrichtungsassistent)")
+            sh("git", "-C", t, "push", "-q", url, "main")
+        print("   Grundgerüst gepusht. Policies werden jetzt gesetzt:")
+        subprocess.run([sys.executable, str(HIER / "ado_projekt.py"), "--projekt", ado_name, "--repo", a.repo, "--org", a.org,
+                        "--team", team] + (["--bereich", bereich] if bereich else []))
+
+    # 3 ── Projektdatei im Repo agent-host
+    schritt(f"3/6 Projektdatei {RECHNER_DIR}/projekte/{a.projekt}.yaml")
+    import yaml
+    host = yaml.safe_load((RECHNER_DIR / "host.yaml").read_text()) or {}
+    me = ado("GET", f"https://dev.azure.com/{a.org}/_apis/connectionData")["authenticatedUser"]["id"]
+    alt = lies_projektdatei(a)
+    neu = {"project": a.projekt, **({"ado_projekt": ado_name} if a.ado_projekt else {}),
+           "team": erg.get("team", team),
+           **({"bereich": erg.get("bereich", bereich), "bereich_unter": True} if bereich else {}),
+           "org": a.org, "repo": a.repo,
+           "repo_id": erg["repo_id"], "path": f"~/work/{a.projekt}/{a.repo}", "ci": alt.get("ci", a.ci),
+           "mode": alt.get("mode", "observe"), "regelwerk": "zentral", "mensch_reviewer_id": alt.get("mensch_reviewer_id", me),
+           "wissen_item": erg.get("wissen_item", alt.get("wissen_item")),
+           "telegram": {"token_datei": f"~/.config/telegram/{a.projekt}.token",
+                        "chat_ids": (alt.get("telegram") or {}).get("chat_ids") or (host.get("telegram") or {}).get("chat_ids", [])}}
+    f = projektdatei(a)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("# Rechner-Konfiguration (nur auf diesem Rechner). Keine Zugangsdaten – nur Pfade zu Dateien.\n"
+                 + yaml.safe_dump(neu, allow_unicode=True, sort_keys=False))
+    if (RECHNER_DIR / ".git").is_dir():
+        sh("git", "-C", str(RECHNER_DIR), "add", "-A")
+        if sh("git", "-C", str(RECHNER_DIR), "diff", "--cached", "--quiet", check=False).returncode:
+            sh("git", "-C", str(RECHNER_DIR), "-c", "user.name=projekt-einrichten", "-c", "user.email=admin@localhost",
+               "commit", "-q", "-m", f"Projekt {a.projekt} angeschlossen (Einrichtungsassistent)")
+            print("   gespeichert (lokale Historie) – das Selbst-Update spielt sie ein (≤ 5 Min., sofort: aktualisieren)")
+        else:
+            print("   unverändert")
+    else:
+        print("   gespeichert – das Selbst-Update spielt sie ein (≤ 5 Min., sofort: aktualisieren)")
+
+    # 4 ── Arbeitskopie beim Agenten
+    schritt("4/6 Arbeitskopie beim Agent-Benutzer")
+    r = als_agent(f"mkdir -p ~/work/{a.projekt} && cd ~/work/{a.projekt} && "
+                  f"([ -d {a.repo}/.git ] && echo vorhanden || (git clone -q {url} {a.repo} && "
+                  f"git -C {a.repo} submodule update -q --init 2>/dev/null; echo geklont))")
+    print("   " + (r.stdout.strip() or r.stderr.strip()[-300:]))
+
+    # 5 ── Telegram
+    schritt("5/6 Telegram-Bot")
+    tok = als_agent(f"test -s ~/.config/telegram/{a.projekt}.token && echo ja").stdout.strip()
+    if tok == "ja":
+        print("   Token hinterlegt.")
+    else:
+        print("   Noch kein Bot. In Telegram: @BotFather → /newbot → Name z. B. „<Projekt> Agent“.")
+        print(f"   Dann hier: projekt-einrichten --projekt {a.projekt} --bot-token")
+
+    # 6 ── Bereitschaft
+    schritt("6/6 Bereitschafts-Prüfung")
+    r = als_agent(f"cd ~/work/{a.projekt}/{a.repo} 2>/dev/null && for d in CLAUDE.md AGENTS.md hosting.yaml {neu['ci']} "
+                  f"docs/agenten/erkenntnisse.md; do [ -e \"$d\" ] && echo \"✓ $d\" || echo \"✗ $d\"; done")
+    print("   " + "\n   ".join((r.stdout or "Arbeitskopie fehlt").strip().splitlines()))
+    print(f"\n   Modus: {neu['mode']}. Zum Arbeiten: projekt-einrichten --projekt {a.projekt} --live")
+    print("   Vorher: CLAUDE.md (Stack, Befehle, Prüfskript) und hosting.yaml ausfüllen – gern per Story an den Agenten.")
+
+
+def tracker():
+    try:
+        import yaml
+        return ((yaml.safe_load((RECHNER_DIR / "host.yaml").read_text()) or {}).get("tracker") or "ado").lower()
+    except Exception:
+        return "ado"
+
+
+def agent_py(code, *args):
+    """Python beim Agenten (dessen Linear-/GitHub-Zugang, installierter Code in ~/agent-host) → JSON-Ergebnis."""
+    skript = "cd ~/agent-host && python3 - " + " ".join(json.dumps(x) for x in args)
+    r = subprocess.run(["sudo", "-n", "-u", AGENT, "-H", "bash", "-c", skript], input=code, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f"FEHLER: {r.stderr.strip()[-600:]}")
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
+def linear_einrichten(a):
+    """Projekt eines Linear-Rechners: Issues im Linear-Team, Code und Pull Requests auf GitHub."""
+    if not (a.linear_team and a.github_repo and "/" in a.github_repo):
+        sys.exit("Linear-Rechner: --linear-team KEY und --github-repo owner/name angeben.")
+    team, repo = a.linear_team.upper(), a.github_repo
+    name = repo.split("/", 1)[1]
+
+    schritt(f"1/6 Linear-Team {team}: Status und Labels für den agentic Flow")
+    # Zuerst mit dem Agenten-Key: Als Team-Mitglied (tritt selbst bei) darf er Status, Labels und PR-Automatik meist
+    # selbst einrichten. Nur was Linear ihm verweigert, braucht einmalig den Key eines Admins (verdeckt eingegeben oder
+    # ~/.config/linear/admin_key), der nicht gespeichert wird. Er geht als Teil des Programmtexts über stdin an den
+    # Agent-Prozess – nie über Argumente oder Umgebung.
+    erg = agent_py("import json, sys\nfrom linear_github import LinearGitHub\n"
+                   "print(json.dumps(LinearGitHub().einrichten_team(sys.argv[1]), default=str))", team)
+    if erg.get("team_beigetreten"):
+        print("   Agent ist dem Team beigetreten")
+    if erg.get("status_manuell") or erg.get("automatik_manuell"):
+        datei = Path.home() / ".config/linear/admin_key"
+        admin_key = datei.read_text().strip() if datei.is_file() else ""
+        if not admin_key and not a.ohne_rueckfragen:
+            print("   Einiges darf nur ein Linear-Admin einrichten. Bitte einmalig den API-Key eines Admins (z. B. deinen)")
+            print("   eingeben – er wird nur für diese Einrichtung benutzt und nicht gespeichert. Leer = überspringen.")
+            print("   (Linear → Settings → Account → Security & access → Personal API keys)")
+            admin_key = getpass.getpass("   Linear-API-Key (Admin, verdeckt): ").strip()
+        if admin_key:
+            erg2 = agent_py("import json, sys\nfrom linear_github import LinearGitHub\n"
+                            f"print(json.dumps(LinearGitHub(linear_key={admin_key!r}).einrichten_team(sys.argv[1]), default=str))", team)
+            for k in ("status_angelegt", "labels_angelegt", "automatik_aus"):
+                erg2[k] = erg.get(k, []) + erg2.get(k, [])
+            erg = erg2
+    print(f"   eingerichtet mit: {erg.get('eingerichtet_als', '?')}")
+    for k in ("status_angelegt", "status_vorhanden", "labels_angelegt"):
+        if erg.get(k):
+            print(f"   {k.replace('_', ' ')}: {', '.join(erg[k])}")
+    TYP = {"backlog": "Backlog", "unstarted": "Todo/Unstarted", "started": "In Progress/Started",
+           "completed": "Done/Completed", "canceled": "Canceled"}
+    if erg.get("status_manuell"):
+        print(f"\n   ⚠ Linear erlaubt diesem Key nicht, Status anzulegen ({erg.get('eingerichtet_als', '?')}).")
+        print("     Entweder: Key eines Workspace-Admins mit Berechtigung „Admin“ nehmen und erneut starten,")
+        print(f"     oder in Linear selbst anlegen: Settings → Teams → {team} → Workflow → Status hinzufügen (Name exakt):")
+        for st in erg["status_manuell"]:
+            print(f"       • {st['name']:<16} in der Gruppe {TYP.get(st['typ'], st['typ'])}")
+        print("     Danach projekt-einrichten erneut starten – Vorhandenes bleibt, nichts wird doppelt angelegt.")
+    if erg.get("labels_manuell"):
+        print(f"   ⚠ Labels bitte selbst anlegen: {', '.join(erg['labels_manuell'])}")
+    if erg.get("automatik_aus"):
+        print(f"   Linear-GitHub-Automatik abgeschaltet (Status führt der Agent): {', '.join(erg['automatik_aus'])}")
+    if erg.get("automatik_manuell"):
+        print(f"   ⚠ Bitte in Linear abschalten: Settings → Teams → {team} → Workflow → Pull request automations: "
+              f"{', '.join(erg['automatik_manuell'])} (nur „merge → Done“ darf bleiben)")
+    if erg.get("status_typ_abweichend"):
+        print(f"   Hinweis: Status in anderer Gruppe als erwartet: {', '.join(erg['status_typ_abweichend'])}")
+    ws = erg.get("workspace")
+    hy = RECHNER_DIR / "host.yaml"
+    if ws and "linear_workspace:" not in hy.read_text():   # für Links (Telegram, Monitor) auf die Issues
+        hy.write_text(hy.read_text().rstrip("\n") + f"\nlinear_workspace: {ws}\n")
+
+    schritt(f"2/6 GitHub-Repo {repo}: Merge-Regeln, Status-Checks, Grundgerüst")
+    erg = agent_py("import json, sys\nfrom linear_github import LinearGitHub\n"
+                   "print(json.dumps(LinearGitHub().einrichten_repo(sys.argv[1]), default=str))", repo)
+    for k, v in erg.items():
+        print(f"   {k}: {v}")
+    url = f"https://github.com/{repo}.git"
+    leer = not sh("git", "ls-remote", "--heads", url, "main", check=False).stdout.strip() \
+        and not als_agent(f"git ls-remote --heads {url} main").stdout.strip()
+    if leer:
+        with tempfile.TemporaryDirectory() as t:
+            vorl = REPO_AH / "vorlagen" / "produkt-repo"
+            for f in vorl.rglob("*"):
+                if f.is_file():
+                    ziel = Path(t) / f.relative_to(vorl)
+                    ziel.parent.mkdir(parents=True, exist_ok=True)
+                    ziel.write_text(f.read_text().replace("$PROJECT", a.projekt).replace("$REPO", name)
+                                    .replace("$ORG", repo.split("/")[0]))
+            for d, _, fs in os.walk(t):                     # für den Agenten lesbar (er pusht mit seinem Zugang)
+                os.chmod(d, 0o755)
+                for x in fs:
+                    os.chmod(os.path.join(d, x), 0o644)
+            r = als_agent(f"set -e; W=$(mktemp -d); cp -r {t}/. $W/; cd $W; git init -q -b main; git add -A; "
+                          f"git commit -q -m 'Grundgerüst für agentische Entwicklung ({team})'; git push -q {url} main; rm -rf $W")
+        print("   Grundgerüst gepusht" if r.returncode == 0 else f"   Grundgerüst nicht gepusht: {r.stderr.strip()[-300:]}")
+    else:
+        print("   hat bereits main – Grundgerüst wird nicht angelegt")
+
+    schritt(f"3/6 Projektdatei {RECHNER_DIR}/projekte/{a.projekt}.yaml")
+    import yaml
+    host = yaml.safe_load((RECHNER_DIR / "host.yaml").read_text()) or {}
+    alt = lies_projektdatei(a)
+    neu = {"project": a.projekt, "tracker": "linear", "linear_team": team, "repo": repo, "repo_id": repo,
+           "path": f"~/work/{a.projekt}/{name}", "ci": alt.get("ci", a.ci), "mode": alt.get("mode", "observe"),
+           "regelwerk": "zentral", "mensch_reviewer_id": a.reviewer or alt.get("mensch_reviewer_id"),
+           "telegram": {"token_datei": f"~/.config/telegram/{a.projekt}.token",
+                        "chat_ids": (alt.get("telegram") or {}).get("chat_ids") or (host.get("telegram") or {}).get("chat_ids", [])}}
+    neu = {k: v for k, v in neu.items() if v is not None}
+    f = projektdatei(a)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("# Rechner-Konfiguration (nur auf diesem Rechner). Keine Zugangsdaten – nur Pfade zu Dateien.\n"
+                 + yaml.safe_dump(neu, allow_unicode=True, sort_keys=False))
+    if (RECHNER_DIR / ".git").is_dir():
+        sh("git", "-C", str(RECHNER_DIR), "add", "-A")
+        if sh("git", "-C", str(RECHNER_DIR), "diff", "--cached", "--quiet", check=False).returncode:
+            sh("git", "-C", str(RECHNER_DIR), "-c", "user.name=projekt-einrichten", "-c", "user.email=admin@localhost",
+               "commit", "-q", "-m", f"Projekt {a.projekt} angeschlossen (Linear {team}, GitHub {repo})")
+    print("   gespeichert – das Selbst-Update spielt sie ein (≤ 5 Min., sofort: aktualisieren)")
+
+    schritt("4/6 Arbeitskopie beim Agent-Benutzer")
+    r = als_agent(f"mkdir -p ~/work/{a.projekt} && cd ~/work/{a.projekt} && "
+                  f"([ -d {name}/.git ] && echo vorhanden || (git clone -q {url} {name} && echo geklont))")
+    print("   " + (r.stdout.strip() or r.stderr.strip()[-300:]))
+
+    schritt("5/6 Telegram-Bot")
+    tok = als_agent(f"test -s ~/.config/telegram/{a.projekt}.token && echo ja").stdout.strip()
+    print("   Token hinterlegt." if tok == "ja" else
+          f"   Noch kein eigener Bot (optional – sonst meldet der Host-Bot). Später: projekt-einrichten --projekt {a.projekt} --bot-token")
+
+    schritt("6/6 Bereitschafts-Prüfung")
+    r = als_agent(f"cd ~/work/{a.projekt}/{name} 2>/dev/null && for d in CLAUDE.md AGENTS.md hosting.yaml {neu['ci']} "
+                  f"docs/agenten/erkenntnisse.md; do [ -e \"$d\" ] && echo \"✓ $d\" || echo \"✗ $d\"; done")
+    print("   " + "\n   ".join((r.stdout or "Arbeitskopie fehlt").strip().splitlines()))
+    print(f"\n   Modus: {neu['mode']}. Zum Arbeiten: projekt-einrichten --projekt {a.projekt} --live")
+    print(f"   In Linear: Issue im Team {team} auf „Ready for Agent“ setzen – der Agent übernimmt.")
+
+
+if __name__ == "__main__":
+    main()

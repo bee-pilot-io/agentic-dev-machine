@@ -1,0 +1,38 @@
+# Tests bei jedem Pull Request und jedem Push auf main bzw. eines Versions-Tags.
+# Die Maschinen führen die Tests vor jeder Installation zusätzlich selbst aus.
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  agent-host:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml
+      - run: git config --global user.name ci && git config --global user.email ci@localhost
+      - run: bash agent-host/tests/run.sh
+  monitor-chat-host:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: cd monitor/chat-host && npm ci --silent && bash run-tests.sh
+      - run: sudo apt-get install -y -qq python3-yaml && git config --global user.name ci && git config --global user.email ci@localhost
+      - run: python3 monitor/tests/test_einstellungen.py
+      - run: python3 monitor/tests/test_rechte.py
+      - run: python3 monitor/tests/test_logo.py
+  skripte:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for f in einrichtung/*.sh agent-host/bin/aktualisieren agent-host/bin/rechner-einrichten agent-host/bin/pruefe; do
+            bash -n "$f"; echo "✓ $f"
+          done

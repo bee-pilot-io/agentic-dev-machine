@@ -1,0 +1,97 @@
+{
+  "name": "claude-monitor",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "version": "0.5.0",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "extensionKind": [
+    "workspace"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished",
+    "onWebviewPanel:claudeMonitor.chat"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "claudeMonitor",
+          "title": "%viewContainer.title%",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "claudeMonitor": [
+        {
+          "type": "webview",
+          "id": "claudeMonitor.view",
+          "name": "%view.name%"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "claudeMonitor.reload",
+        "title": "%command.reload%",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "claudeMonitor.openTab",
+        "title": "%command.openTab%",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "claudeMonitor.chatNeu",
+        "title": "%command.chatNeu%",
+        "category": "%category%",
+        "icon": "$(add)"
+      },
+      {
+        "command": "claudeMonitor.chatFortsetzen",
+        "title": "%command.chatFortsetzen%",
+        "category": "%category%",
+        "icon": "$(history)"
+      },
+      {
+        "command": "claudeMonitor.chatWaehlen",
+        "title": "%command.chatWaehlen%",
+        "category": "%category%",
+        "icon": "$(comment-discussion)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "claudeMonitor.chatNeu",
+          "when": "view == claudeMonitor.view",
+          "group": "navigation@0"
+        },
+        {
+          "command": "claudeMonitor.reload",
+          "when": "view == claudeMonitor.view",
+          "group": "navigation"
+        },
+        {
+          "command": "claudeMonitor.openTab",
+          "when": "view == claudeMonitor.view",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "%configuration.title%",
+      "properties": {
+        "claudeMonitor.port": {
+          "type": "number",
+          "default": 8787,
+          "description": "%configuration.port%"
+        }
+      }
+    }
+  }
+}

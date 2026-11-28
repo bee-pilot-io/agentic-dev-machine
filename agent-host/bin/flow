@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""flow – Linear + GitHub für die Agenten (statt ADO-MCP). Siehe TRACKER.md.
+
+  flow item <nr>                              Issue lesen (Titel, Status, Labels, Beschreibung, Kriterien, Beziehungen)
+  flow kommentar <nr> <text|->                Kommentar schreiben (- = von stdin)
+  flow status <nr> <Status>                   Status setzen (Linear-Name oder ADO-Zustand; Planning = übernehmen)
+  flow label <nr> +a -b [c]                   Labels setzen (+/ohne Zeichen) bzw. entfernen (-)
+  flow fortschritt <nr> <text|->              Fortschritts-Kommentar aktualisieren (genau einer je Issue)
+  flow link <nr> blocked-by|blocks <nr>       Abhängigkeit anlegen
+  flow pr anlegen --branch B --titel T --text <text|-> [--ziel main] [--item NR]
+  flow pr <nr>                                PR lesen (Status, Checks, Reviewer)
+  flow pr threads <nr>                        offene und erledigte Threads
+  flow pr antworten <nr> <thread> <text|->    auf Thread antworten
+
+Optionen (vor dem Befehl): --projekt P (sonst aus dem Git-Remote des aktuellen Verzeichnisses), --json.
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+
+def _host_dir():
+    if os.environ.get("AGENT_HOST_DIR"):
+        return Path(os.environ["AGENT_HOST_DIR"]).expanduser()
+    heim = Path.home() / "agent-host"
+    if (heim / "hostlib.py").is_file():
+        return heim
+    return Path(__file__).resolve().parent.parent
+
+
+sys.path.insert(0, str(_host_dir()))
+import hostlib  # noqa: E402
+
+
+class Fehler(Exception):
+    pass
+
+
+def _text(wert, stdin=None):
+    if wert == "-":
+        return (stdin or sys.stdin).read()
+    return wert
+
+
+def remote_repo(cwd=None):
+    """owner/name aus dem Git-Remote origin des Arbeitsverzeichnisses (None, wenn keiner)."""
+    try:
+        url = subprocess.run(["git", "remote", "get-url", "origin"], cwd=cwd, capture_output=True, text=True,
+                             timeout=10).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    m = re.search(r"github\.com[:/]+([^/\s]+/[^/\s]+?)(?:\.git)?/?$", url)
+    return m.group(1) if m else None
+
+
+def projekt_finden(projekte, gewuenscht=None, cwd=None):
+    if gewuenscht:
+        p = next((p for p in projekte if p["project"] == gewuenscht
+                  or str(p.get("linear_team", "")).upper() == gewuenscht.upper()), None)
+        if not p:
+            raise Fehler(f"Projekt {gewuenscht!r} unbekannt")
+        return p
+    linear = [p for p in projekte if p.get("linear_team")]
+    repo = remote_repo(cwd)
+    if repo:
+        p = next((p for p in linear if str(p.get("repo", "")).lower() == repo.lower()), None)
+        if p:
+            return p
+    if len(linear) == 1:
+        return linear[0]
+    raise Fehler(f"Projekt nicht erkennbar (Remote {repo or '–'}) – bitte --projekt angeben")
+
+
+def _parser():
+    ap = argparse.ArgumentParser(prog="flow", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--projekt")
+    ap.add_argument("--json", action="store_true")
+    sp = ap.add_subparsers(dest="befehl", required=True)
+    x = sp.add_parser("item"); x.add_argument("nr", type=int)
+    x = sp.add_parser("kommentar"); x.add_argument("nr", type=int); x.add_argument("text")
+    x = sp.add_parser("status"); x.add_argument("nr", type=int); x.add_argument("status", nargs="+")
+    x = sp.add_parser("label"); x.add_argument("nr", type=int); x.add_argument("labels", nargs="*")
+    x = sp.add_parser("fortschritt"); x.add_argument("nr", type=int); x.add_argument("text")
+    x = sp.add_parser("link"); x.add_argument("nr", type=int)
+    x.add_argument("art", choices=["blocked-by", "blocks"]); x.add_argument("anderes", type=int)
+    x = sp.add_parser("pr"); x.add_argument("rest", nargs=argparse.REMAINDER)
+    return ap
+
+
+def _pr_parser():
+    ap = argparse.ArgumentParser(prog="flow pr anlegen")
+    ap.add_argument("--branch", required=True)
+    ap.add_argument("--titel", required=True)
+    ap.add_argument("--text", default="")
+    ap.add_argument("--ziel", default="main")
+    ap.add_argument("--item", type=int)
+    return ap
+
+
+def _item_text(it):
+    f = it["fields"]
+    rel = {}
+    for r in it.get("relations") or []:
+        if r["rel"].startswith("System.LinkTypes."):
+            rel.setdefault(r["rel"].rsplit(".", 1)[1], []).append(r["url"].rsplit("/", 1)[1])
+    namen = {"Dependency-Reverse": "Blockiert von", "Dependency-Forward": "Blockiert", "Hierarchy-Reverse": "Eltern",
+             "Hierarchy-Forward": "Unter-Issues", "Related": "Verwandt"}
+    zeilen = [f"{f.get('Linear.Identifier') or it['id']} [{f.get('Linear.State') or f['System.State']}] {f['System.Title']}",
+              f"Typ: {f['System.WorkItemType']} · Labels: {f.get('System.Tags') or '–'}"]
+    zeilen += [f"{namen.get(k, k)}: {', '.join(v)}" for k, v in rel.items()]
+    prs = hostlib.linked_pr_ids(it)
+    if prs:
+        zeilen.append("PRs: " + ", ".join(f"#{x}" for x in prs))
+    if f.get("System.Description"):
+        zeilen += ["", f["System.Description"]]
+    if f.get("Microsoft.VSTS.Common.AcceptanceCriteria"):
+        zeilen += ["", "## Akzeptanzkriterien", f["Microsoft.VSTS.Common.AcceptanceCriteria"]]
+    return "\n".join(zeilen)
+
+
+def _pr_text(pr, statuses):
+    stand = {}
+    for s in sorted(statuses, key=lambda s: s.get("id") or 0):
+        stand[s["context"]["name"]] = s.get("state")
+    zeilen = [f"PR #{pr['pullRequestId']} [{pr['status']}{', Entwurf' if pr.get('isDraft') else ''}] {pr['title']}",
+              f"{pr['sourceRefName'].removeprefix('refs/heads/')} → {pr['targetRefName'].removeprefix('refs/heads/')}"
+              f" · Merge: {pr['mergeStatus']} · Auto-Merge: {'an' if pr.get('autoCompleteSetBy') else 'aus'}",
+              "Checks: " + (", ".join(f"{k}={v}" for k, v in stand.items()) or "–"),
+              "Reviewer: " + (", ".join(f"{r['id']}({r['vote']})" for r in pr.get("reviewers") or []) or "–")]
+    if pr.get("description"):
+        zeilen += ["", pr["description"]]
+    return "\n".join(zeilen)
+
+
+def _threads_text(threads):
+    out = []
+    for t in threads:
+        cs = t.get("comments") or []
+        datei = (t.get("threadContext") or {}).get("filePath") or "(PR)"
+        out.append(f"[{t['status']}] {t['id']} {datei}")
+        for c in cs:
+            out.append(f"  {c['author']['id']}: " + re.sub(r"\s+", " ", c.get("content") or "")[:300])
+    return "\n".join(out) or "keine Threads"
+
+
+def main(argv=None, client=None, cwd=None, stdin=None, out=None):
+    out = out or sys.stdout
+    parser = _parser()
+    a, rest = parser.parse_known_args(argv)
+    if a.befehl == "label":                 # „-blocked“ ist ein Label zum Entfernen, keine Option
+        a.labels += rest
+    elif rest:
+        parser.error("unbekannte Argumente: " + " ".join(rest))
+    if client is None:
+        from linear_github import LinearGitHub
+        client = LinearGitHub()
+    projekte = list(getattr(client, "_projekte", {}).values()) or hostlib.load_config().get("projects", [])
+    p = projekt_finden(projekte, a.projekt, cwd)
+    proj = p["project"]
+
+    def ausgabe(daten, text):
+        print(json.dumps(daten, ensure_ascii=False, indent=2, default=str) if a.json else text, file=out)
+
+    def ohne_intern(d):
+        return {k: v for k, v in d.items() if not k.startswith("_")} if isinstance(d, dict) else d
+
+    if a.befehl == "item":
+        it = client.item(proj, a.nr)
+        ausgabe(ohne_intern(it), _item_text(it))
+    elif a.befehl == "kommentar":
+        r = client.add_comment(proj, a.nr, _text(a.text, stdin))
+        ausgabe(r, f"Kommentar an {a.nr} geschrieben")
+    elif a.befehl == "fortschritt":
+        cid = client.fortschritt_melden(proj, a.nr, _text(a.text, stdin))
+        ausgabe({"id": cid}, f"Fortschritt an {a.nr} aktualisiert")
+    elif a.befehl == "status":
+        status = " ".join(a.status)
+        felder = {"System.State": status}
+        if status.lower() == "planning":      # Übernahme (Claim): Issue dem Agenten zuweisen
+            felder["Custom.Agent"] = os.environ.get("AGENT_ID") or "dev-agent"
+        it = client.update_item(proj, a.nr, felder)
+        f = it["fields"] if isinstance(it, dict) and "fields" in it else {}
+        ausgabe({"id": a.nr, "status": f.get("Linear.State") or status},
+                f"{a.nr} → {f.get('Linear.State') or status}")
+    elif a.befehl == "label":
+        dazu = [l.lstrip("+") for l in a.labels if not l.startswith("-")]
+        weg = [l[1:] for l in a.labels if l.startswith("-")]
+        client.set_tags(proj, a.nr, add=dazu, remove=weg)
+        ausgabe({"id": a.nr, "dazu": dazu, "weg": weg}, f"{a.nr}: +{', +'.join(dazu) or '–'} -{', -'.join(weg) or '–'}")
+    elif a.befehl == "link":
+        vor, nach = (a.anderes, a.nr) if a.art == "blocked-by" else (a.nr, a.anderes)
+        client.vorgaenger_link(proj, nach, vor)
+        ausgabe({"vor": vor, "nach": nach}, f"{vor} blockiert {nach}")
+    elif a.befehl == "pr":
+        rest = a.rest
+        repo = p.get("repo_id") or p.get("repo")
+        if not rest:
+            raise Fehler("flow pr <nr> | pr anlegen … | pr threads <nr> | pr antworten <nr> <thread> <text|->")
+        if rest[0] == "anlegen":
+            b = _pr_parser().parse_args(rest[1:])
+            nr = client.pr_anlegen(proj, repo, b.branch, b.ziel, b.titel, _text(b.text, stdin), work_item=b.item)
+            ausgabe({"pullRequestId": nr}, f"PR #{nr} angelegt")
+        elif rest[0] == "threads" and len(rest) == 2:
+            th = client.pr_threads(proj, repo, int(rest[1]))
+            ausgabe([ohne_intern(t) for t in th], _threads_text(th))
+        elif rest[0] == "antworten" and len(rest) == 4:
+            client.thread_antworten(proj, repo, int(rest[1]), rest[2], _text(rest[3], stdin))
+            ausgabe({"pullRequestId": int(rest[1]), "thread": rest[2]}, f"Antwort in {rest[2]} geschrieben")
+        elif len(rest) == 1 and rest[0].isdigit():
+            pr = client.pr(proj, repo, int(rest[0]))
+            st = client.pr_statuses(proj, repo, int(rest[0]))
+            ausgabe(dict(ohne_intern(pr), statuses=st), _pr_text(pr, st))
+        else:
+            raise Fehler(f"flow pr: unbekannte Argumente {' '.join(rest)}")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (Fehler, RuntimeError, NotImplementedError) as e:
+        print(f"flow: {e}", file=sys.stderr)
+        sys.exit(1)

@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.vsix
+monitor/layout.json
+monitor/entscheidungen-erledigt.json
+monitor/chat-host/node_modules/
+monitor/chat-host/daten/
+*.log

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# rollout <befehl …> – Rollout-Verwaltung (Stages, Ziele, Zugänge, Aufträge). Hilfe: rollout --help
+# Läuft als Benutzer agent; von admin aus über sudo (das erledigt rollout_cli.py selbst).
+for d in /home/agent/agent-host "$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"; do
+  [ -f "$d/rollout_cli.py" ] && exec /usr/bin/python3 "$d/rollout_cli.py" "$@"
+done
+echo '{"ok": false, "fehler": "rollout_cli.py nicht gefunden"}'; exit 1

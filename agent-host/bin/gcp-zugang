@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Google-Cloud-Zugang des Agenten: Schlüssel eines Dienstkontos (JSON) nur beim Agent-Benutzer hinterlegen und gcloud
+damit anmelden. Läuft als ADMIN-Benutzer. Der Schlüssel geht nur über stdin an den Agenten – nie über Argumente,
+Umgebung, Log oder Ausgabe.
+
+  gcp-zugang --datei ~/Downloads/schluessel.json [--konfiguration default] [--behalten]
+  gcp-zugang --pruefen [--konfiguration default]
+
+Danach: Schlüssel unter ~agent/.config/gcloud-schluessel/<projekt>.json (600), gcloud-Konfiguration aktiv mit Konto und
+Projekt. Die Quelldatei wird gelöscht (außer --behalten), damit der Schlüssel nicht in Downloads liegen bleibt.
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+AGENT = os.environ.get("AGENT_USER", "agent")
+GCLOUD = "~/google-cloud-sdk/bin/gcloud"
+
+
+def als_agent(skript, eingabe=None):
+    return subprocess.run(["sudo", "-n", "-u", AGENT, "-H", "bash", "-c", skript], input=eingabe,
+                          capture_output=True, text=True)
+
+
+def pruefen(konf):
+    """Konto gesetzt und Zugriffstoken abrufbar (das Token wird nie ausgegeben). Braucht keine Projekt-Leserechte –
+    ein Dienstkonto zum Ausrollen hat die meist nicht."""
+    r = als_agent(f"{GCLOUD} --configuration={konf} config get account 2>/dev/null; "
+                  f"{GCLOUD} --configuration={konf} config get project 2>/dev/null; "
+                  f"{GCLOUD} --configuration={konf} auth print-access-token >/dev/null 2>&1 && echo TOKEN_OK")
+    zeilen = r.stdout.split()
+    if "TOKEN_OK" not in zeilen or len(zeilen) < 3 or "@" not in zeilen[0]:
+        print(f"✗ gcloud-Konfiguration „{konf}“ ist nicht angemeldet. Schlüssel mit gcp-zugang --datei … hinterlegen.")
+        return 1
+    print(f"✓ angemeldet als {zeilen[0]} · Projekt {zeilen[1]}")
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--datei", help="JSON-Schlüssel des Dienstkontos (aus der Google Cloud Console)")
+    ap.add_argument("--konfiguration", default="default", help="gcloud-Konfiguration (hosting.yaml: gcloud_konfiguration)")
+    ap.add_argument("--behalten", action="store_true", help="Quelldatei nicht löschen")
+    ap.add_argument("--pruefen", action="store_true", help="nur prüfen, ob die Anmeldung funktioniert")
+    a = ap.parse_args()
+    if not re.fullmatch(r"[a-z][a-z0-9-]{0,62}", a.konfiguration):
+        sys.exit("Ungültiger Name der Konfiguration.")
+    if a.pruefen:
+        return pruefen(a.konfiguration)
+    if not a.datei:
+        ap.error("--datei angeben (oder --pruefen)")
+    quelle = Path(os.path.expanduser(a.datei))
+    roh = quelle.read_text()
+    try:
+        d = json.loads(roh)
+    except ValueError:
+        sys.exit("Die Datei ist kein JSON-Schlüssel.")
+    konto, projekt = d.get("client_email", ""), d.get("project_id", "")
+    if d.get("type") != "service_account" or not konto.endswith(".iam.gserviceaccount.com") or not d.get("private_key"):
+        sys.exit("Das ist kein Schlüssel eines Dienstkontos (type service_account).")
+    if not re.fullmatch(r"[a-z][a-z0-9-]{4,28}[a-z0-9]", projekt):
+        sys.exit("Projekt-ID im Schlüssel fehlt oder ist ungültig.")
+    k = a.konfiguration
+    ziel = f"~/.config/gcloud-schluessel/{projekt}.json"
+    r = als_agent(
+        "set -e; umask 077; mkdir -p ~/.config/gcloud-schluessel; "
+        f"cat > {ziel}; chmod 600 {ziel}; "
+        f"{GCLOUD} config configurations describe {k} >/dev/null 2>&1 || {GCLOUD} config configurations create {k} --no-activate >/dev/null 2>&1; "
+        f"{GCLOUD} config configurations activate {k} >/dev/null 2>&1; "
+        # Ein frisch erzeugter Schlüssel gilt bei Google erst nach einigen Sekunden – bis zu 2 Minuten erneut versuchen
+        f"for i in $(seq 24); do {GCLOUD} auth activate-service-account --key-file={ziel} >/dev/null 2>&1 && break; "
+        f"[ $i = 24 ] && exit 3; sleep 5; done; "
+        f"{GCLOUD} config set account {konto} >/dev/null 2>&1; "
+        f"{GCLOUD} config set project {projekt} >/dev/null 2>&1; "
+        f"{GCLOUD} config set core/disable_usage_reporting true >/dev/null 2>&1", eingabe=roh)
+    del roh, d
+    if r.returncode:
+        sys.exit("Google nimmt den Schlüssel nicht an (2 Min. versucht). Schlüssel gelöscht oder Dienstkonto deaktiviert?"
+                 if r.returncode == 3 else f"Anmeldung fehlgeschlagen (Exit {r.returncode}).")
+    print(f"✓ Schlüssel für {konto} beim Agenten hinterlegt (Konfiguration „{k}“, Projekt {projekt})")
+    if not a.behalten:
+        quelle.unlink()
+        print(f"✓ {quelle} gelöscht")
+    return pruefen(k)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

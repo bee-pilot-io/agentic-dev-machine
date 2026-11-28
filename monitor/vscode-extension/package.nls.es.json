@@ -1,0 +1,14 @@
+{
+  "displayName": "Autonomic Agent Overview",
+  "description": "Muestra en directo en qué está trabajando Claude Code y ofrece un chat de Claude que sigue funcionando al alcanzar el límite de la suscripción.",
+  "viewContainer.title": "Autonomic Agent Overview",
+  "view.name": "En directo",
+  "command.reload": "Recargar",
+  "command.openTab": "Abrir en el editor",
+  "command.chatNeu": "Nuevo chat de Claude",
+  "command.chatFortsetzen": "Continuar sesión de Claude Code en el chat",
+  "command.chatWaehlen": "Mostrar chats de Claude",
+  "category": "Autonomic Agent Overview",
+  "configuration.title": "Autonomic Agent Overview",
+  "configuration.port": "Puerto del servidor de la vista general"
+}

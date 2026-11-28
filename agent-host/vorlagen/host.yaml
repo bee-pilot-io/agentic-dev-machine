@@ -1,0 +1,70 @@
+# Vorlage der Rechner-Konfiguration (~/.config/agent-host/rechner/host.yaml, lebt nur auf dem Rechner).
+# Legt rechner-einrichten an; Platzhalter NAME/ORG/CHAT_ID füllt es aus. Keine Zugangsdaten – nur Pfade.
+# chat_ids: deine Telegram-Chat-ID(s); rechner-einrichten ermittelt sie nach /start an den Bot.
+rechner: NAME
+beschreibung: Agent-Host NAME
+kanal: stabil
+# Tracker dieses Rechners: ado (Azure DevOps Boards + Repos) oder linear (Linear-Issues + GitHub-Repos)
+tracker: ado
+sprache: de              # de | en | es – Dashboard, Telegram-Meldungen und Texte der Agenten
+org: ORG                 # nur ADO: Organisation
+github_owner: ''         # nur Linear: GitHub-Organisation bzw. -Konto der Produkt-Repos
+mode: observe
+# Überschrift für alles, was der Agent in ADO schreibt. Pflicht, wenn der Agent unter dem Konto eines Menschen arbeitet.
+kennzeichnung: ''
+telegram:
+  token_datei: ~/.config/telegram/_host.token
+  chat_ids: [CHAT_ID]
+poll_seconds: 120
+slots:
+  claude: 2
+  codex: 1
+  ci: 1
+max_impl_per_repo: 2
+wip_in_review: 3
+max_runs_per_phase: 4
+max_review_rounds: 2
+notify_job_start: true
+daily_summary_hour: 7
+limit_pause_min: 30
+limit_probe_min: 15
+usage_warn_percent:
+- 80
+- 95
+vitest_workers: 4
+coordinator_model: sonnet
+codex_model: gpt-6.2-sol
+# Modellwahl über beide Anbieter (Regel 07): Codex setzt kleine Typen um, solange sein Kontingent Reserve hat; das Review
+# macht dann Claude. Über den Schwellen setzt Sonnet um und Codex prüft (Reviews haben am Codex-Kontingent Vorrang).
+codex_umsetzung:
+  aktiv: true
+  typen: [docs, config, test, small-fix]
+  effort: medium
+  max_woche_pct: 50
+  max_5h_pct: 60
+  review: sonnet/high
+max_opus_nacharbeit: 1     # eskalierte Items: höchstens eine Opus-Nacharbeit
+kette_modell: sonnet/high
+timeouts_min:
+  PLAN: 30
+  UMSETZUNG: 120
+  NACHARBEIT: 90
+  CI: 45
+  REVIEW: 45
+max_turns:
+  PLAN: 80
+  UMSETZUNG: 250
+  NACHARBEIT: 150
+plan_pruefung: true
+# Codex im Limit (ohne API-Fallback): Claude-Abo springt mit günstigem Modell für Review, Plan-Prüfung und Lernen ein.
+# Standard an; abschalten mit aktiv: false. Modelle übersteuerbar (Standard REVIEW sonnet/high, LERNEN haiku/low).
+# codex_ersatz:
+#   aktiv: true
+#   modelle: {REVIEW: sonnet/high, PLANCHECK: sonnet/low, LERNEN: haiku/low, RUECKSCHAU: sonnet/low}
+
+# Optional: Fallback, wenn Claude- oder Codex-Abo im Limit ist – Jobs laufen dann über einen Claude-API-Key weiter
+# (kostet nach Verbrauch; Modell je Aufgabe siehe API_MODELLE im Dispatcher). Ohne diesen Block bleibt alles im Abo.
+# api_fallback:
+#   aktiv: true
+#   key_datei: ~/.config/anthropic/api.key   # chmod 600
+#   tagesbudget_usd: 25

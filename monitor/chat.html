@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude-Chat</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66;
+    --border: #e3e2dd; --accent: #c96442; --ok: #2f8f5b; --err: #c0392b; --warn: #b7791f;
+    --tool: #eef2f7; --code: #f2f1ed; --api: #6b5bd6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1b1a; --panel: #242423; --text: #ecebe6; --muted: #9a9993;
+      --border: #3a3a37; --accent: #e08a68; --ok: #5cc28a; --err: #ef6b5b; --warn: #e0b052;
+      --tool: #2b2f36; --code: #1f1f1e; --api: #a79bff;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--text); font: 13.5px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex; flex-direction: column; }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  /* Kopf */
+  #kopf { padding: 8px 14px 6px; border-bottom: 1px solid var(--border); background: var(--panel); display: flex; flex-direction: column; gap: 6px; }
+  .zeile1 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  #titel { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #ort { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-left: auto; min-width: 0; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.laeuft { background: var(--accent); animation: puls 1.2s infinite; }
+  .dot.wartet { background: var(--warn); animation: puls 1.6s infinite; }
+  .dot.bereit { background: var(--ok); }
+  .dot.fehler { background: var(--err); }
+  @keyframes puls { 50% { opacity: .3; } }
+  #statusText { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .zeile2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+  .zeile2 select { background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 1px 4px; font-size: 12px; }
+  .zeile2 label { color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .seg button { background: none; border: 0; padding: 1px 8px; cursor: pointer; color: var(--muted); font-size: 12px; }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .seg button.on.api { background: var(--api); }
+  .badge { border-radius: 10px; padding: 0 7px; font-size: 11.5px; border: 1px solid var(--border); white-space: nowrap; }
+  .badge.api { border-color: var(--api); color: var(--api); }
+  .badge.abo { border-color: var(--ok); color: var(--ok); }
+  .badge.warn { border-color: var(--warn); color: var(--warn); }
+  .rechts { margin-left: auto; display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  @media (max-width: 640px) { .rechts { margin-left: 0; } #ort { display: none; } }
+  /* Verlauf */
+  #main { flex: 1; overflow-y: auto; padding: 12px 14px 20px; }
+  .ev { margin: 0 0 10px; max-width: 980px; }
+  .user { background: var(--tool); border-radius: 8px; padding: 7px 11px; white-space: pre-wrap; word-break: break-word; border-left: 3px solid var(--accent); }
+  .alt { opacity: .78; }
+  .md { word-break: break-word; }
+  .md p { margin: 0 0 7px; } .md p:last-child { margin-bottom: 0; }
+  .md pre { background: var(--code); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; overflow-x: auto; margin: 5px 0; font-size: 12.5px; }
+  .md code { background: var(--code); border-radius: 4px; padding: 0 4px; font-family: var(--vscode-editor-font-family, ui-monospace, monospace); font-size: 12.5px; }
+  .md pre code { background: none; padding: 0; }
+  .md h3, .md h4, .md h5 { margin: 10px 0 4px; font-size: 14px; } .md h3 { font-size: 15px; }
+  .md ul, .md ol { margin: 3px 0 7px; padding-left: 22px; }
+  .md table { border-collapse: collapse; margin: 5px 0; font-size: 12.5px; display: block; overflow-x: auto; }
+  .md th, .md td { border: 1px solid var(--border); padding: 3px 7px; text-align: left; vertical-align: top; }
+  .md blockquote { margin: 4px 0; padding-left: 10px; border-left: 3px solid var(--border); color: var(--muted); }
+  .md a { color: var(--accent); }
+  .live { white-space: pre-wrap; color: var(--text); opacity: .9; }
+  .agent { margin-left: 14px; padding-left: 10px; border-left: 2px dashed var(--border); }
+  .agent::before { content: 'Unteragent'; display: block; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  details { border: 1px solid var(--border); border-radius: 6px; background: var(--panel); }
+  details > summary { cursor: pointer; padding: 4px 9px; list-style: none; display: flex; gap: 8px; align-items: center; min-width: 0; }
+  details > summary::-webkit-details-marker { display: none; }
+  details pre { margin: 0; padding: 6px 9px; border-top: 1px solid var(--border); white-space: pre-wrap; word-break: break-word; font-size: 12px; max-height: 360px; overflow: auto;
+    font-family: var(--vscode-editor-font-family, ui-monospace, monospace); }
+  .tname { font-weight: 600; flex: none; }
+  .tsum { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+  .st { flex: none; font-size: 11.5px; color: var(--muted); }
+  .st.ok { color: var(--ok); } .st.err { color: var(--err); }
+  .mini { background: none; border: 1px solid var(--border); border-radius: 5px; padding: 0 7px; cursor: pointer; font-size: 11.5px; color: var(--muted); flex: none; }
+  .mini:hover { color: var(--accent); border-color: var(--accent); }
+  .denken summary { color: var(--muted); font-style: italic; }
+  /* Karten, die auf dich warten */
+  .karte { border: 1.5px solid var(--warn); border-radius: 8px; background: var(--panel); padding: 9px 12px; }
+  .karte.erledigt { border-color: var(--border); opacity: .8; }
+  .karte h4 { margin: 0 0 5px; font-size: 13.5px; display: flex; gap: 8px; align-items: center; }
+  .karte .grund { color: var(--muted); font-size: 12px; margin-bottom: 5px; }
+  .karte pre { background: var(--code); border-radius: 5px; padding: 6px 8px; white-space: pre-wrap; word-break: break-word; font-size: 12px; max-height: 260px; overflow: auto; margin: 4px 0 8px; }
+  .knoepfe { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .knopf { border: 1px solid var(--border); background: var(--bg); border-radius: 6px; padding: 3px 11px; cursor: pointer; }
+  .knopf:hover { border-color: var(--accent); }
+  .knopf.ja { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .knopf:disabled { opacity: .5; cursor: default; }
+  .hinweisfeld { flex: 1; min-width: 160px; border: 1px solid var(--border); background: var(--bg); border-radius: 6px; padding: 3px 8px; }
+  .stempel { font-size: 12px; color: var(--ok); margin-top: 6px; }
+  .frage { margin: 6px 0 10px; }
+  .frage .kopf { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: .04em; }
+  .frage .q { font-weight: 600; margin: 2px 0 6px; }
+  .opt { display: block; width: 100%; text-align: left; border: 1px solid var(--border); background: var(--bg); border-radius: 6px; padding: 5px 10px; margin: 0 0 5px; cursor: pointer; }
+  .opt:hover { border-color: var(--accent); }
+  .opt.gewaehlt { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  .opt .d { color: var(--muted); font-size: 12px; }
+  .opt pre { margin: 5px 0 0; }
+  .info { font-size: 12px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .info.api { color: var(--api); } .info.warn { color: var(--warn); } .info.fehler { color: var(--err); font-weight: 500; }
+  .info.trenner { justify-content: center; border-top: 1px dashed var(--border); padding-top: 6px; }
+  .ende { font-size: 11.5px; color: var(--muted); }
+  /* Eingabe */
+  #eingabe { border-top: 1px solid var(--border); background: var(--panel); padding: 8px 14px 9px; position: relative; }
+  #bilder { display: flex; gap: 6px; flex-wrap: wrap; }
+  #bilder:empty { display: none; }
+  #bilder div { position: relative; } #bilder img { height: 54px; border-radius: 5px; border: 1px solid var(--border); }
+  #bilder button { position: absolute; top: -6px; right: -6px; border-radius: 50%; border: 0; background: var(--err); color: #fff; width: 17px; height: 17px; font-size: 11px; cursor: pointer; line-height: 1; }
+  .ezeile { display: flex; gap: 8px; align-items: flex-end; margin-top: 4px; }
+  #text { flex: 1; resize: none; border: 1px solid var(--border); background: var(--bg); border-radius: 8px; padding: 7px 10px; max-height: 260px; min-height: 36px; outline: none; }
+  #text:focus { border-color: var(--accent); }
+  #senden, #stopp { border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; color: #fff; background: var(--accent); }
+  #stopp { background: var(--err); }
+  .hidden { display: none !important; }
+  .ehinweis { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  #vorschlag { position: absolute; bottom: 100%; left: 14px; right: 14px; max-height: 260px; overflow: auto; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; box-shadow: 0 4px 18px #0003; z-index: 5; }
+  #vorschlag div { padding: 4px 10px; cursor: pointer; display: flex; gap: 10px; }
+  #vorschlag div.on, #vorschlag div:hover { background: var(--tool); }
+  #vorschlag .d { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #leer { color: var(--muted); text-align: center; margin-top: 18vh; }
+</style>
+</head>
+<body>
+<div id="kopf">
+  <div class="zeile1"><span class="dot" id="dot"></span><span id="titel">Claude-Chat</span><span id="statusText"></span><span id="ort"></span></div>
+  <div class="zeile2">
+    <label>Modell <select id="modell"></select></label>
+    <label>Effort <select id="effort"></select></label>
+    <label>Rechte <select id="modus"></select></label>
+    <span class="rechts">
+      <span id="kontoBadge" class="badge"></span>
+      <span class="seg" id="konto" title="Konto für alle Chats. Auto: Abo, im Limit automatisch der API-Key. Abo bzw. API: von Hand erzwungen.">
+        <button data-k="auto">Auto</button><button data-k="abo">Abo</button><button data-k="api" class="api">API</button></span>
+      <span id="budget" class="badge"></span>
+      <label title="Budgetgrenze für API-Runden im Chat aufheben"><input type="checkbox" id="budgetAus"> ohne Budget</label>
+    </span>
+  </div>
+</div>
+<div id="main"><div id="leer">Verbinde…</div></div>
+<div id="eingabe">
+  <div id="vorschlag" class="hidden"></div>
+  <div id="bilder"></div>
+  <div class="ezeile">
+    <textarea id="text" rows="1" placeholder="Nachricht an Claude … (Enter senden · Umschalt+Enter neue Zeile · / Befehle · @ Dateien · Bild einfügen)"></textarea>
+    <button id="stopp" class="hidden" title="Stoppen (Esc)">■ Stopp</button>
+    <button id="senden">Senden</button>
+  </div>
+  <div class="ehinweis" id="ehinweis"></div>
+</div>
+<script>
+/* ------------------------------------------------------------ Sprache (i18n)
+   Deutsch ist die Quelle: t('Deutscher Text', {n: 3}) liefert die Übersetzung aus dem Katalog monitor/i18n.json,
+   den der Server unter /api/i18n in der Sprache der Maschine ausliefert (host.yaml: sprache = de | en | es).
+   Platzhalter im Text: {name}. Statisches Markup übersetzt i18nDom() (Textknoten und title/placeholder/data-tip). */
+const I18N = { sprache: 'de', t: {} };
+function t(de, p) {
+  const s = Object.prototype.hasOwnProperty.call(I18N.t, de) ? I18N.t[de] : de;
+  return p ? s.replace(/\{(\w+)\}/g, (m, k) => (k in p ? p[k] : m)) : s;
+}
+/* Gebietsschema für Zahlen und Datumsangaben */
+const LOC = () => ({ en: 'en-GB', es: 'es-ES' })[I18N.sprache] || 'de-DE';
+function i18nDom(root) {
+  root = root || document.documentElement;
+  const tr = (alt, setzen) => {           // alt: deutscher Originaltext (bleibt für einen Sprachwechsel gemerkt)
+    const k = alt.trim();
+    if (k && Object.prototype.hasOwnProperty.call(I18N.t, k) || k && I18N.sprache === 'de') setzen(alt.replace(k, t(k)));
+  };
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) {
+    if (/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode && n.parentNode.nodeName)) continue;
+    if (n.__de == null) n.__de = n.nodeValue;
+    tr(n.__de, v => { if (n.nodeValue !== v) n.nodeValue = v; });
+  }
+  root.querySelectorAll('[title],[placeholder],[data-tip],[aria-label]').forEach(el => {
+    el.__de = el.__de || {};
+    for (const a of ['title', 'placeholder', 'data-tip', 'aria-label']) {
+      if (!el.hasAttribute(a)) continue;
+      if (el.__de[a] == null) el.__de[a] = el.getAttribute(a);
+      tr(el.__de[a], v => el.setAttribute(a, v));
+    }
+  });
+}
+async function i18nLaden() {
+  try {
+    const d = await (await fetch('/api/i18n')).json();
+    if (d && d.t && typeof d.t === 'object') { I18N.sprache = d.sprache || 'de'; I18N.t = d.t; }
+  } catch {}
+  document.documentElement.lang = I18N.sprache;
+  i18nDom();
+}
+
+const $ = id => document.getElementById(id);
+const ID = window.CHAT_ID;
+const main = $('main');
+const post = (url, body) => fetch(url, { method: 'POST', body: JSON.stringify(body) }).then(r => r.json());
+const nachricht = m => window.vscodeNachricht && window.vscodeNachricht(m);
+function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+const usd = v => (v || 0).toLocaleString(LOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
+const zeit = ms => ms < 60000 ? Math.round(ms / 1000) + ' s' : Math.floor(ms / 60000) + ' min ' + Math.round(ms % 60000 / 1000) + ' s';
+
+/* ------------------------------------------------------------ Markdown (sicher: erst escapen, dann formatieren) */
+function inline(s) {
+  return s.replace(/`([^`]+)`/g, (_, c) => `\u0000${btoa(unescape(encodeURIComponent(c)))}\u0000`)
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => `<a href="#" data-link="${u}">${t}</a>`)
+    .replace(/\u0000([^\u0000]*)\u0000/g, (_, b) => `<code>${decodeURIComponent(escape(atob(b)))}</code>`);
+}
+function md(src) {
+  const zeilen = esc(src).split('\n'), out = [];
+  let i = 0;
+  while (i < zeilen.length) {
+    const z = zeilen[i];
+    if (/^\s*```/.test(z)) {
+      const code = []; i++;
+      while (i < zeilen.length && !/^\s*```/.test(zeilen[i])) code.push(zeilen[i++]);
+      i++; out.push(`<pre><code>${code.join('\n')}</code></pre>`); continue;
+    }
+    if (/^\s*\|.*\|\s*$/.test(z) && i + 1 < zeilen.length && /^\s*\|[\s:|-]+\|\s*$/.test(zeilen[i + 1])) {
+      const zelle = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => inline(c.trim()));
+      let h = `<table><tr>${zelle(z).map(c => `<th>${c}</th>`).join('')}</tr>`; i += 2;
+      while (i < zeilen.length && /^\s*\|.*\|\s*$/.test(zeilen[i])) h += `<tr>${zelle(zeilen[i++]).map(c => `<td>${c}</td>`).join('')}</tr>`;
+      out.push(h + '</table>'); continue;
+    }
+    let m;
+    if ((m = z.match(/^(#{1,6})\s+(.*)/))) { const n = Math.min(5, m[1].length + 2); out.push(`<h${n}>${inline(m[2])}</h${n}>`); i++; continue; }
+    if (/^\s*([-*]|\d+\.)\s+/.test(z)) {
+      const ol = /^\s*\d+\./.test(z), items = [];
+      while (i < zeilen.length && /^\s*([-*]|\d+\.)\s+/.test(zeilen[i])) {
+        let t = zeilen[i++].replace(/^\s*([-*]|\d+\.)\s+/, '');
+        while (i < zeilen.length && /^\s{2,}\S/.test(zeilen[i]) && !/^\s*([-*]|\d+\.)\s+/.test(zeilen[i])) t += ' ' + zeilen[i++].trim();
+        items.push(`<li>${inline(t)}</li>`);
+      }
+      out.push(ol ? `<ol>${items.join('')}</ol>` : `<ul>${items.join('')}</ul>`); continue;
+    }
+    if (/^&gt;\s?/.test(z)) { const q = []; while (i < zeilen.length && /^&gt;\s?/.test(zeilen[i])) q.push(zeilen[i++].replace(/^&gt;\s?/, '')); out.push(`<blockquote>${inline(q.join('<br>'))}</blockquote>`); continue; }
+    if (!z.trim()) { i++; continue; }
+    const p = [];
+    while (i < zeilen.length && zeilen[i].trim() && !/^\s*(```|#{1,6}\s|[-*]\s|\d+\.\s|\|)/.test(zeilen[i]) && !/^&gt;/.test(zeilen[i])) p.push(zeilen[i++]);
+    if (!p.length) p.push(zeilen[i++]);
+    out.push(`<p>${inline(p.join('<br>'))}</p>`);
+  }
+  return out.join('');
+}
+document.addEventListener('click', ev => {
+  const a = ev.target.closest('a[data-link]');
+  if (!a) return;
+  ev.preventDefault();
+  const u = a.dataset.link;
+  if (/^https:\/\//.test(u)) window.vscodeOeffnen && window.vscodeOeffnen(u);
+  else if (!/^[a-z]+:/i.test(u)) { const [pfad, zeile] = u.split('#L'); nachricht({ type: 'datei', pfad, cwd: meta.cwd, zeile: parseInt(zeile) || 0 }); }
+});
+
+/* ------------------------------------------------------------ Zustand */
+let meta = {}, optionen = { modelle: [], modi: {}, efforts: [] }, glob = null, lastSeq = 0, geladen = false;
+const tools = {}, karten = {};
+let live = null;
+const STATUS = () => ({ bereit: t('bereit'), laeuft: t('arbeitet…'), wartet: t('wartet auf dich'), fehler: t('Fehler') });
+
+function nahUnten() { return main.scrollHeight - main.scrollTop - main.clientHeight < 120; }
+function anfuegen(html, cls, agent) {
+  const unten = nahUnten();
+  if ($('leer')) $('leer').remove();
+  const d = document.createElement('div');
+  d.className = 'ev ' + (cls || '') + (agent ? ' agent' : '');
+  d.innerHTML = html;
+  main.appendChild(d);
+  if (unten || !geladen) main.scrollTop = main.scrollHeight;
+  return d;
+}
+function liveWeg() { if (live) { live.remove(); live = null; } }
+
+function kopf() {
+  const s = meta.status || 'bereit';
+  $('dot').className = 'dot ' + s;
+  $('titel').textContent = meta.titel || t('Neue Sitzung');
+  $('ort').textContent = meta.cwd || '';
+  let st = STATUS()[s] || s;
+  if (s === 'wartet' && meta.wartetText) st += ': ' + meta.wartetText.slice(0, 60);
+  $('statusText').textContent = '· ' + st;
+  const lauf = s === 'laeuft' || s === 'wartet';
+  $('stopp').classList.toggle('hidden', !lauf);
+  fuelle($('modell'), optionen.modelle.map(m => [m, m[0].toUpperCase() + m.slice(1)]), meta.modell);
+  fuelle($('effort'), [['', t('Standard')], ...optionen.efforts.map(e => [e, e])], meta.effort || '');
+  fuelle($('modus'), Object.entries(optionen.modi).map(([k, v]) => [k, t(v)]), meta.modus);
+  const k = meta.konto || (glob && glob.wunschKonto);
+  $('kontoBadge').className = 'badge ' + (k === 'api' ? 'api' : 'abo');
+  const konto = k === 'api' ? '🔑 API' : t('Abo');
+  $('kontoBadge').textContent = meta.konto ? t('läuft über {konto}', { konto }) : t('nächste Runde: {konto}', { konto });
+  $('kontoBadge').title = t('Kosten dieser Sitzung: API {api}, Abo-Gegenwert {abo}', { api: usd(meta.kosten && meta.kosten.api), abo: usd(meta.kosten && meta.kosten.abo) });
+  nachricht({ type: 'titel', titel: meta.titel || t('Neue Sitzung'), status: s });
+}
+function fuelle(sel, werte, wert) {
+  const sig = JSON.stringify(werte);
+  if (sel.dataset.sig !== sig) { sel.innerHTML = werte.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''); sel.dataset.sig = sig; }
+  if (wert != null && ![...sel.options].some(o => o.value === wert)) sel.insertAdjacentHTML('beforeend', `<option value="${esc(wert)}">${esc(wert)}</option>`);
+  if (document.activeElement !== sel) sel.value = wert ?? '';
+}
+function globalKopf() {
+  if (!glob) return;
+  const e = glob.einstellungen;
+  document.querySelectorAll('#konto button').forEach(b => b.classList.toggle('on', b.dataset.k === e.konto));
+  const b = $('budget');
+  b.textContent = t('API heute {betrag}', { betrag: usd(glob.kosten.heute) }) + (e.budgetAufgehoben ? ' · ' + t('ohne Grenze') : ` / ${usd(e.budgetUsd)}`);
+  b.className = 'badge' + (!e.budgetAufgehoben && glob.budgetRest !== null && glob.budgetRest < e.budgetUsd * 0.1 ? ' warn' : '');
+  b.title = t('Monat: {betrag} über den API-Key (nur Chat). Tagesbudget, gilt nur für den Chat.', { betrag: usd(glob.kosten.monat) });
+  $('budgetAus').checked = !!e.budgetAufgehoben;
+  let h = '';
+  if (glob.abo.gesperrt) h = t('⏳ Abo im Limit bis {zeit}', { zeit: new Date(glob.abo.gesperrtBis * 1000).toLocaleString(LOC(), { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }) +
+    (e.konto === 'auto' ? ' – ' + t('Runden laufen über den API-Key.') : e.konto === 'abo' ? ' – ' + t('Abo ist erzwungen.') : '.');
+  if (!glob.keyVorhanden && (e.konto !== 'abo')) h += (h ? ' ' : '') + t('⚠ Kein API-Key unter {datei}: Fallback nicht möglich.', { datei: e.keyDatei });
+  $('ehinweis').textContent = h;
+  kopf();
+}
+
+/* ------------------------------------------------------------ Ereignisse rendern */
+function render(e) {
+  if (e.seq) lastSeq = Math.max(lastSeq, e.seq);
+  const alt = e.alt ? ' alt' : '';
+  switch (e.k) {
+    case 'meta': meta = e.meta; if (e.optionen) optionen = e.optionen; kopf(); return;
+    case 'bereit': geladen = true; main.scrollTop = main.scrollHeight; if ($('leer')) $('leer').textContent = t('Neue Sitzung. Schreib Claude, was zu tun ist.'); return;
+    case 'init': return;
+    case 'user': liveWeg(); anfuegen(esc(e.text) + (e.bilder ? `<div class="ende">${e.bilder > 1 ? t('🖼 {n} Bilder', { n: e.bilder }) : t('🖼 {n} Bild', { n: e.bilder })}</div>` : ''), 'user' + alt); return;
+    case 'delta':
+      if (!live) { live = anfuegen('', 'live'); }
+      { const unten = nahUnten(); live.textContent += e.text; if (unten) main.scrollTop = main.scrollHeight; }
+      return;
+    case 'text': if (!e.agent) liveWeg(); anfuegen(`<div class="md">${md(e.text)}</div>`, alt, e.agent); return;
+    case 'denken': anfuegen(`<details class="denken"><summary>💭 ${t('Überlegt')}</summary><pre>${esc(e.text)}</pre></details>`, alt, e.agent); return;
+    case 'tool': {
+      if (!e.agent) liveWeg();
+      const knoepfe = (e.roh ? `<button class="mini" data-diff="${e.id}">Diff</button>` : '') + (e.datei ? `<button class="mini" data-datei="${esc(e.datei)}">${t('Öffnen')}</button>` : '');
+      const el = anfuegen(`<details><summary><span class="tname">${esc(e.name)}</span><span class="tsum">${esc(e.kurz)}</span>${knoepfe}<span class="st">${e.alt ? '' : t('läuft…')}</span></summary><pre>${esc(e.input)}</pre></details>`, alt, e.agent);
+      tools[e.id] = { el, roh: e.roh };
+      return;
+    }
+    case 'ergebnis': {
+      const tool = tools[e.id];
+      if (!tool) return;
+      const st = tool.el.querySelector('.st'); st.className = 'st ' + (e.fehler ? 'err' : 'ok'); st.textContent = e.fehler ? '✗ ' + t('Fehler') : '✓';
+      tool.el.querySelector('details').insertAdjacentHTML('beforeend', `<pre>${esc(e.text || t('(keine Ausgabe)'))}</pre>`);
+      return;
+    }
+    case 'erlaubnis': return karteErlaubnis(e);
+    case 'frage': return karteFrage(e);
+    case 'plan': return kartePlan(e);
+    case 'erledigt': {
+      const k = karten[e.req];
+      if (!k) return;
+      k.classList.add('erledigt');
+      k.querySelectorAll('button, input, textarea').forEach(b => b.disabled = true);
+      k.insertAdjacentHTML('beforeend', `<div class="stempel">✓ ${esc(t(e.text))}</div>`);
+      return;
+    }
+    case 'info': {
+      const ic = { api: '🔑', warn: '⚠', fehler: '✖', trenner: '' }[e.stufe] ?? 'ℹ';
+      let extra = '';
+      if (e.aktion === 'budget' && !e.alt) extra = `<button class="mini" data-aktion="budgetAus">${t('Budget aufheben')}</button>`;
+      if (e.aktion === 'konto' && !e.alt) extra = `<button class="mini" data-aktion="auto">${t('Konto auf Auto')}</button>`;
+      if (e.aktion === 'key') extra = `<span>${t('Anlegen im Terminal:')} <code>install -m 600 /dev/stdin ~/.config/anthropic/api.key</code></span>`;
+      if (!e.agent) liveWeg();
+      anfuegen(`${ic ? `<span>${ic}</span>` : ''}<span>${esc(t(e.text))}</span>${extra}`, 'info ' + (e.stufe || '') + alt);
+      return;
+    }
+    case 'ende': {
+      liveWeg();
+      const k = e.konto === 'api' ? t('{betrag} über den API-Key', { betrag: usd(e.kosten) }) : t('Abo (Gegenwert {betrag})', { betrag: usd(e.kosten) });
+      anfuegen(`${e.fehler ? '✗' : '✓'} ${e.dauer ? zeit(e.dauer) + ' · ' : ''}${k}`, 'ende' + alt);
+      return;
+    }
+  }
+}
+
+function karteErlaubnis(e) {
+  const el = anfuegen(`<div class="karte"><h4>🔐 ${esc(e.text)}</h4>${e.grund ? `<div class="grund">${esc(e.grund)}</div>` : ''}
+    <pre>${esc(e.input)}</pre>
+    <div class="knoepfe"><button class="knopf ja" data-a="ja">${t('Erlauben')}</button>${e.immer ? `<button class="knopf" data-a="immer">${t('Immer erlauben')}</button>` : ''}
+      ${e.roh ? `<button class="knopf" data-diffr="1">${t('Diff ansehen')}</button>` : ''}
+      <button class="knopf" data-a="nein">${t('Ablehnen')}</button>
+      <input class="hinweisfeld" placeholder="${esc(t('… oder ablehnen und Claude sagen, was stattdessen (Enter)'))}"></div></div>`);
+  const k = karten[e.req] = el.querySelector('.karte');
+  if (e.alt) return;
+  k.querySelectorAll('[data-a]').forEach(b => b.onclick = () => post('/chat/antwort', { id: ID, req: e.req, entscheidung: b.dataset.a }));
+  const f = k.querySelector('.hinweisfeld');
+  f.onkeydown = ev => { if (ev.key === 'Enter' && f.value.trim()) post('/chat/antwort', { id: ID, req: e.req, entscheidung: 'nein', text: f.value.trim() }); };
+  const d = k.querySelector('[data-diffr]');
+  if (d) d.onclick = () => nachricht({ type: 'diff', roh: e.roh, vorschau: true });
+}
+
+function karteFrage(e) {
+  const fragen = e.fragen || [];
+  const html = fragen.map((q, qi) => `<div class="frage" data-q="${qi}"><div class="kopf">${esc(q.header || '')}</div><div class="q">${esc(q.question)}</div>
+    ${(q.options || []).map((o, oi) => `<button class="opt" data-o="${oi}"><b>${esc(o.label)}</b>${o.description ? `<div class="d">${esc(o.description)}</div>` : ''}${o.preview ? `<pre>${esc(o.preview)}</pre>` : ''}</button>`).join('')}
+    <input class="hinweisfeld anders" placeholder="${esc(t('Andere Antwort …'))}" style="width:100%"></div>`).join('');
+  const einfach = fragen.length === 1 && !fragen[0].multiSelect;
+  const el = anfuegen(`<div class="karte"><h4>❓ ${t('Claude fragt')}</h4>${html}
+    <div class="knoepfe">${einfach ? '' : `<button class="knopf ja" data-senden="1">${t('Antworten')}</button>`}<button class="knopf" data-skip="1">${t('Überspringen')}</button></div></div>`);
+  const k = karten[e.req] = el.querySelector('.karte');
+  if (e.alt) return;
+  const wahl = fragen.map(() => new Set());
+  const senden = () => {
+    const antworten = {};
+    fragen.forEach((q, qi) => {
+      const anders = k.querySelector(`.frage[data-q="${qi}"] .anders`).value.trim();
+      const labels = [...wahl[qi]].map(i => q.options[i].label);
+      if (anders) labels.push(anders);
+      antworten[q.question] = labels.join(', ');
+    });
+    post('/chat/antwort', { id: ID, req: e.req, entscheidung: 'ja', antworten });
+  };
+  k.querySelectorAll('.frage').forEach(fd => {
+    const qi = +fd.dataset.q, q = fragen[qi];
+    fd.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+      const oi = +b.dataset.o;
+      if (q.multiSelect) { wahl[qi].has(oi) ? wahl[qi].delete(oi) : wahl[qi].add(oi); b.classList.toggle('gewaehlt'); }
+      else { wahl[qi] = new Set([oi]); fd.querySelectorAll('.opt').forEach(x => x.classList.toggle('gewaehlt', x === b)); if (einfach) senden(); }
+    });
+    fd.querySelector('.anders').onkeydown = ev => { if (ev.key === 'Enter' && einfach && ev.target.value.trim()) senden(); };
+  });
+  const s = k.querySelector('[data-senden]'); if (s) s.onclick = senden;
+  k.querySelector('[data-skip]').onclick = () => post('/chat/antwort', { id: ID, req: e.req, entscheidung: 'nein' });
+}
+
+function kartePlan(e) {
+  const el = anfuegen(`<div class="karte"><h4>🧭 ${t('Plan zur Freigabe')}</h4><div class="md">${md(e.plan)}</div>
+    <div class="knoepfe" style="margin-top:8px"><button class="knopf ja" data-m="acceptEdits">${t('Annehmen · Edits automatisch')}</button>
+    <button class="knopf" data-m="default">${t('Annehmen · Nachfragen')}</button>
+    <input class="hinweisfeld" placeholder="${esc(t('… oder ablehnen mit Hinweis, was anders sein soll (Enter)'))}"></div></div>`);
+  const k = karten[e.req] = el.querySelector('.karte');
+  if (e.alt) return;
+  k.querySelectorAll('[data-m]').forEach(b => b.onclick = () => post('/chat/antwort', { id: ID, req: e.req, entscheidung: 'ja', modus: b.dataset.m }));
+  const f = k.querySelector('.hinweisfeld');
+  f.onkeydown = ev => { if (ev.key === 'Enter') post('/chat/antwort', { id: ID, req: e.req, entscheidung: 'nein', text: f.value.trim() }); };
+}
+
+main.addEventListener('click', ev => {
+  const d = ev.target.closest('[data-diff]');
+  if (d) { ev.preventDefault(); const t = tools[d.dataset.diff]; t && nachricht({ type: 'diff', roh: t.roh }); return; }
+  const f = ev.target.closest('[data-datei]');
+  if (f) { ev.preventDefault(); nachricht({ type: 'datei', pfad: f.dataset.datei, cwd: meta.cwd }); return; }
+  const a = ev.target.closest('[data-aktion]');
+  if (a) post('/chat/konto', a.dataset.aktion === 'budgetAus' ? { budgetAufgehoben: true } : { konto: 'auto' });
+});
+
+/* ------------------------------------------------------------ Verbindung */
+let es = null;
+function verbinden() {
+  es = new EventSource(`/chat/stream?id=${encodeURIComponent(ID)}&ab=${lastSeq}`);
+  es.onmessage = m => { try { render(JSON.parse(m.data)); } catch (err) { console.error(err); } };
+  es.onerror = () => { try { es.close(); } catch {} setTimeout(verbinden, 2000); };
+}
+let ges = null;
+function globalVerbinden() {
+  ges = new EventSource('/chat/ereignisse');
+  ges.onmessage = m => { try { glob = JSON.parse(m.data); const s = glob.sitzungen.find(x => x.id === ID); if (s) meta = { ...meta, ...s }; globalKopf(); } catch {} };
+  ges.onerror = () => { try { ges.close(); } catch {} setTimeout(globalVerbinden, 3000); };
+}
+
+/* ------------------------------------------------------------ Steuerung */
+$('modell').onchange = e => post('/chat/einstellen', { id: ID, modell: e.target.value });
+$('effort').onchange = e => post('/chat/einstellen', { id: ID, effort: e.target.value || null });
+$('modus').onchange = e => post('/chat/einstellen', { id: ID, modus: e.target.value });
+document.querySelectorAll('#konto button').forEach(b => b.onclick = () => post('/chat/konto', { konto: b.dataset.k }));
+$('budgetAus').onchange = e => post('/chat/konto', { budgetAufgehoben: e.target.checked });
+$('stopp').onclick = () => post('/chat/stopp', { id: ID });
+
+/* ------------------------------------------------------------ Eingabe */
+const text = $('text');
+let bilder = [];
+function hoehe() { text.style.height = 'auto'; text.style.height = Math.min(260, text.scrollHeight + 2) + 'px'; }
+function bilderZeigen() {
+  $('bilder').innerHTML = bilder.map((b, i) => `<div><img src="data:${b.media_type};base64,${b.data}"><button data-weg="${i}">✕</button></div>`).join('');
+  $('bilder').querySelectorAll('[data-weg]').forEach(x => x.onclick = () => { bilder.splice(+x.dataset.weg, 1); bilderZeigen(); });
+}
+async function senden() {
+  const eingabe = text.value.trim();
+  if (!eingabe && !bilder.length) return;
+  $('senden').disabled = true;
+  const r = await post('/chat/senden', { id: ID, text: eingabe || t('Siehe Bild.'), bilder }).catch(err => ({ ok: false, fehler: String(err) }));
+  $('senden').disabled = false;
+  if (r && r.ok) { text.value = ''; bilder = []; bilderZeigen(); hoehe(); vorschlagZu(); try { localStorage.removeItem('entwurf-' + ID); } catch {} }
+  else $('ehinweis').textContent = '✖ ' + ((r && r.fehler) || t('Senden fehlgeschlagen'));
+}
+$('senden').onclick = senden;
+text.addEventListener('paste', ev => {
+  for (const it of ev.clipboardData.items) {
+    if (!it.type.startsWith('image/')) continue;
+    ev.preventDefault();
+    const fr = new FileReader();
+    fr.onload = () => { const [kopf, data] = String(fr.result).split(','); bilder.push({ media_type: kopf.slice(5, kopf.indexOf(';')), data }); bilderZeigen(); };
+    fr.readAsDataURL(it.getAsFile());
+  }
+});
+
+// Vorschläge für / (Befehle, Skills) und @ (Dateien)
+let vorschl = { liste: [], i: 0, art: null, start: 0 }, befehle = null, suchTimer = null;
+function vorschlagZu() { $('vorschlag').classList.add('hidden'); vorschl.liste = []; }
+function vorschlagZeigen() {
+  const v = $('vorschlag');
+  if (!vorschl.liste.length) return vorschlagZu();
+  v.innerHTML = vorschl.liste.map((x, i) => `<div class="${i === vorschl.i ? 'on' : ''}" data-i="${i}"><span>${esc(x.t)}</span><span class="d">${esc(x.d || '')}</span></div>`).join('');
+  v.classList.remove('hidden');
+  v.querySelectorAll('[data-i]').forEach(d => d.onmousedown = ev => { ev.preventDefault(); uebernehmen(+d.dataset.i); });
+  const on = v.querySelector('.on'); on && on.scrollIntoView({ block: 'nearest' });
+}
+function uebernehmen(i) {
+  const x = vorschl.liste[i]; if (!x) return;
+  const pos = text.selectionStart;
+  text.value = text.value.slice(0, vorschl.start) + x.ein + text.value.slice(pos);
+  const neu = vorschl.start + x.ein.length; text.setSelectionRange(neu, neu);
+  vorschlagZu(); hoehe(); text.focus();
+}
+async function vorschlagPruefen() {
+  const vor = text.value.slice(0, text.selectionStart);
+  let m;
+  if ((m = vor.match(/^\/(\S*)$/))) {
+    if (!befehle) befehle = await fetch(`/chat/befehle?id=${ID}`).then(r => r.json()).catch(() => []);
+    const s = m[1].toLowerCase();
+    vorschl = { art: '/', start: 0, i: 0, liste: (befehle || []).filter(b => (b.name || '').toLowerCase().includes(s)).slice(0, 40)
+      .map(b => ({ t: '/' + b.name + (b.argumentHint ? ' ' + b.argumentHint : ''), d: b.description, ein: '/' + b.name + ' ' })) };
+    return vorschlagZeigen();
+  }
+  if ((m = vor.match(/(^|\s)@([^\s@]*)$/))) {
+    const start = vor.length - m[2].length - 1;
+    clearTimeout(suchTimer);
+    suchTimer = setTimeout(async () => {
+      const l = await fetch(`/chat/dateien?id=${ID}&q=${encodeURIComponent(m[2])}`).then(r => r.json()).catch(() => []);
+      vorschl = { art: '@', start, i: 0, liste: l.map(f => ({ t: f, ein: '@' + f + ' ' })) };
+      vorschlagZeigen();
+    }, 120);
+    return;
+  }
+  vorschlagZu();
+}
+text.addEventListener('input', () => { hoehe(); vorschlagPruefen(); try { localStorage.setItem('entwurf-' + ID, text.value); } catch {} });
+text.addEventListener('keydown', ev => {
+  if (vorschl.liste.length) {
+    if (ev.key === 'ArrowDown') { vorschl.i = (vorschl.i + 1) % vorschl.liste.length; vorschlagZeigen(); return ev.preventDefault(); }
+    if (ev.key === 'ArrowUp') { vorschl.i = (vorschl.i - 1 + vorschl.liste.length) % vorschl.liste.length; vorschlagZeigen(); return ev.preventDefault(); }
+    if (ev.key === 'Tab' || (ev.key === 'Enter' && !ev.shiftKey)) { uebernehmen(vorschl.i); return ev.preventDefault(); }
+    if (ev.key === 'Escape') { vorschlagZu(); return ev.preventDefault(); }
+  }
+  if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); senden(); }
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && !vorschl.liste.length && (meta.status === 'laeuft' || meta.status === 'wartet')) post('/chat/stopp', { id: ID });
+});
+try { const e = localStorage.getItem('entwurf-' + ID); if (e) { text.value = e; hoehe(); } } catch {}
+
+i18nLaden().then(() => {
+  if (!ID) $('leer').textContent = t('Keine Sitzung angegeben.');
+  else { verbinden(); globalVerbinden(); text.focus(); }
+});
+</script>
+</body>
+</html>

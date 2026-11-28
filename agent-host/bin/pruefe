@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# pruefe <befehl …> – führt einen Prüf-/Test-/Build-Befehl aus und hält die Ausgabe im Agenten-Kontext kurz
+# (Regel 07, Sparregel 5). Volle Ausgabe: Datei unter ~/logs/pruefe/. Exit-Code = Exit-Code des Befehls.
+set -uo pipefail
+[ $# -gt 0 ] || { echo "Aufruf: pruefe <befehl …>   z. B. pruefe pnpm typecheck"; exit 2; }
+dir="$HOME/logs/pruefe"; mkdir -p "$dir"
+log="$dir/$(date +%Y%m%d-%H%M%S)-$$.log"
+start=$(date +%s)
+bash -c "$*" >"$log" 2>&1
+rc=$?
+dauer=$(( $(date +%s) - start ))
+zeilen=$(wc -l <"$log")
+if [ $rc -eq 0 ]; then
+  echo "✔ OK ($dauer s, $zeilen Zeilen Ausgabe): $*"
+  tail -n 3 "$log"
+else
+  echo "✘ FEHLER Exit $rc ($dauer s, $zeilen Zeilen Ausgabe): $*"
+  echo "--- Fehlerstellen (max. 40) ---"
+  grep -nE "(error|Error|ERROR|FAIL|failed|✗|×|AssertionError|Expected|Received|TS[0-9]{4}|ELIFECYCLE)" "$log" | grep -vE "^\s*$" | head -40
+  echo "--- letzte 20 Zeilen ---"
+  tail -n 20 "$log"
+fi
+echo "Volle Ausgabe: $log  (bei Bedarf vom Subagenten 'recherche' auswerten lassen)"
+exit $rc

@@ -1,0 +1,4 @@
+__pycache__/
+*.vsix
+layout.json
+entscheidungen-erledigt.json

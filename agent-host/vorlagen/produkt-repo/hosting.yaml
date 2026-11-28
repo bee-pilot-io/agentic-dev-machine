@@ -1,0 +1,19 @@
+# Wo $PROJECT läuft und wie ausgerollt wird (Regel 09). Bis zum Ausfüllen bietet der Dispatcher kein Ausrollen an.
+version: 1
+produkt: $PROJECT
+versionierung:
+  start: 0.1.0
+umgebungen:
+  prod:
+    anbieter: gcp                # gcp | … – Ziel noch festlegen
+    gcp:
+      gcloud_konfiguration: default
+      projekt: <gcp-projekt>
+      region: europe-west1
+    laeuft: []
+    ausrollen:
+      befehl: scripts/ausrollen.sh
+      vorschau: scripts/ausrollen.sh --plan
+      smoke: https://<domain>/health
+      zeitlimit_min: 30
+stores: {}

@@ -1,0 +1,568 @@
+#!/usr/bin/env bash
+# Selbst-Update einer agentic-dev-machine (läuft als ADMIN-Benutzer per Timer, nie als Agent).
+#
+# Quelle ist das Monorepo (GitHub). Eine Version ist ein Tag vX.Y.Z. Erscheint eine neuere Version, fragt die Maschine
+# per Telegram („installieren / später“). Nach der Freigabe:
+#   1. Tests der neuen Version laufen in einem Temp-Verzeichnis – rot heißt: nichts wird installiert.
+#   2. Sicherung des installierten Stands, dann Installation (Agent: Code, Regelwerk, Rechner-Konfiguration;
+#      Admin: Skripte, Claude Monitor).
+#   3. Gesundheitsprüfung: Der Dispatcher muss die neue Version melden und mindestens eine Runde damit laufen –
+#      sonst zurück auf die alte Version (inklusive Neustart des Dispatchers).
+# Außerdem: freigegebene Vorschläge des Prozess-Lernens als Pull Request auf GitHub anlegen. Patch und Tests laufen
+# dabei als Agent (dessen Zustand ist nicht vertrauenswürdig); der Admin committet nur Dateien aus einer Positivliste,
+# pusht einen Branch der Maschine und öffnet den PR – gemergt wird nur von einem Menschen.
+#
+# Konfiguration: ~/.config/agent-host/updater.env   Aufruf: aktualisieren [--erzwingen [vX.Y.Z]] [--nur-pruefen]
+set -euo pipefail
+ENV_DATEI="${AGENT_HOST_UPDATER_ENV:-$HOME/.config/agent-host/updater.env}"
+[ -f "$ENV_DATEI" ] && . "$ENV_DATEI"
+: "${AGENT_HOST_RECHNER:?AGENT_HOST_RECHNER fehlt in $ENV_DATEI}"
+AGENT_USER="${AGENT_USER:-agent}"
+KANAL="${KANAL:-stabil}"; [ "$KANAL" = main ] && KANAL=vorab          # alter Name
+REPO_URL="${REPO_URL:-https://github.com/bee-pilot-io/agentic-dev-machine.git}"
+RECHNER_DIR="${RECHNER_DIR:-$HOME/.config/agent-host/rechner}"          # host.yaml, projekte/, regeln/ – lebt nur hier
+MONITOR="${MONITOR:-ja}"
+MONITOR_DIR="${MONITOR_DIR:-$HOME/claude-monitor}"
+GH_TOKEN_DATEI="${GH_TOKEN_DATEI:-$HOME/.config/github/token}"
+DATEN="${DATEN:-$HOME/.local/share/agentic-dev-machine}"                 # Spiegel, installierte Versionen
+SPIEGEL="$DATEN/spiegel.git"
+NACHFRAGE_STUNDEN="${NACHFRAGE_STUNDEN:-24}"                             # „später“ bzw. unbeantwortet → erneut fragen
+GESUND_SEKUNDEN="${GESUND_SEKUNDEN:-420}"                                # Neuladen + zwei Runden des Dispatchers
+GESUND_MAX_SEKUNDEN="${GESUND_MAX_SEKUNDEN:-3600}"                       # wartet das Neuladen auf Hintergrundarbeit
+export GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=60 GIT_TERMINAL_PROMPT=0
+HIER=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+. "$HIER/fortschritt.sh"                              # laeuft "Text" befehl… – Live-Zeile (im Timer: alle 15 s eine Zeile)
+cd /   # neutrales Arbeitsverzeichnis: Befehle als Agent-Benutzer dürfen den Aufrufordner (z. B. ~/…) nicht lesen
+
+MODUS=""; WUNSCH=""
+case "${1:-}" in
+  --erzwingen) MODUS=erzwingen; WUNSCH="${2:-}" ;;
+  --nur-pruefen) MODUS=pruefen ;;
+  "") ;;
+  *) echo "Aufruf: aktualisieren [--erzwingen [vX.Y.Z]] [--nur-pruefen]"; exit 2 ;;
+esac
+
+log() { echo "$(date '+%F %T') $*"; }
+mkdir -p "$DATEN/versionen"
+exec 9>"$DATEN/lock"                                  # nie zwei Läufe gleichzeitig (Timer, Hand, Checkliste)
+if [ "$MODUS" = pruefen ]; then flock -w 60 9 || { echo "Updater läuft gerade"; exit 0; }
+else flock -n 9 || { log "Updater läuft bereits – übersprungen"; exit 0; }; fi
+AUFRAEUMEN=()
+trap 'for d in "${AUFRAEUMEN[@]}"; do rm -rf "$d"; done' EXIT
+tempdir() { local d; d=$(mktemp -d); AUFRAEUMEN+=("$d"); printf -v "$1" %s "$d"; }   # tempdir VAR (ohne Subshell)
+json_str() { python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))'; }
+html() { python3 -c 'import html,sys; print(html.escape(sys.stdin.read()), end="")'; }
+
+# ───────────────────────────────────────────────────────────── Zugriff auf den Agenten
+als_agent() {  # Befehl als Agent-Benutzer (ohne sudo, wenn Admin und Agent derselbe Benutzer sind – z. B. in Tests)
+  if [ "$AGENT_USER" = "$(id -un)" ]; then "$@"; else sudo -n -u "$AGENT_USER" -H "$@"; fi
+}
+als_agent_py() {  # Python im Agent-Kontext (hostlib), Code auf stdin, Argumente als ARG1..ARGn
+  local i=1 envs=()
+  for a in "$@"; do envs+=("ARG$i=$a"); i=$((i + 1)); done
+  als_agent env "${envs[@]}" bash -c 'cd ~/agent-host 2>/dev/null && exec python3 -'
+}
+melden() {  # <html-text> [buttons-json]
+  als_agent_py "$1" "${2:-null}" <<'PY' >/dev/null 2>&1 || log "Hinweis: Telegram-Meldung nicht gesendet"
+import json, os
+from hostlib import notify
+notify(os.environ["ARG1"], json.loads(os.environ["ARG2"]))
+PY
+}
+tr_text() {  # '<deutsche Vorlage mit {name}>' [name=wert …] → Text in der Sprache der Maschine (i18n.tr, host.yaml: sprache)
+  # Rückfall Deutsch: ohne i18n.py (Frage nach einer neuen Version kommt, während noch der alte Stand läuft) oder bei Fehlern
+  local v="$1" a k erg; shift
+  if erg=$(als_agent_py "$v" "$@" <<'PY' 2>/dev/null
+import os
+v, werte, i = os.environ["ARG1"], {}, 2
+while f"ARG{i}" in os.environ:
+    k, _, w = os.environ[f"ARG{i}"].partition("=")
+    werte[k], i = w, i + 1
+try:
+    from i18n import tr
+    print(tr(v, **werte), end="")
+except Exception:
+    print(v.format(**werte), end="")
+PY
+  ); then printf '%s' "$erg"; return 0; fi
+  for a in "$@"; do k=${a%%=*}; v=${v//"{$k}"/"${a#*=}"}; done
+  printf '%s' "$v"
+}
+update_zustand() {  # liest state/update.json (JSON auf stdout)
+  als_agent_py <<'PY' 2>/dev/null || echo '{}'
+import json
+from hostlib import read_json
+print(json.dumps(read_json("update") or {}))
+PY
+}
+update_setzen() {  # <json-felder>  (merge in state/update.json)
+  als_agent_py "$1" <<'PY' || log "Hinweis: update.json nicht geschrieben"
+import json, os
+from hostlib import locked_json
+with locked_json("update") as u:
+    u.update(json.loads(os.environ["ARG1"]))
+PY
+}
+update_fragen_setzen() {  # <version> <bisher> <nachfrage-sek> → "ja", wenn jetzt gefragt werden soll (atomar unter Lock)
+  als_agent_py "$1" "$2" "$3" <<'PY' 2>/dev/null || true
+import os, time
+from hostlib import locked_json
+v, bisher, nach = os.environ["ARG1"], os.environ["ARG2"], int(os.environ["ARG3"])
+with locked_json("update") as u:
+    gleiche = u.get("version") == v
+    status = u.get("status", "") if gleiche else ""
+    faellig = status == "" or (status in ("wartet", "spaeter") and time.time() - int(u.get("gefragt") or 0) >= nach)
+    if faellig:          # der Knopf (freigegeben) kann dazwischen nicht überschrieben werden: gleicher Lock
+        u.clear()
+        u.update(version=v, status="wartet", gefragt=int(time.time()), bisher=bisher)
+        print("ja")
+PY
+}
+installiert() { als_agent bash -c 'cat ~/agent-host/.version 2>/dev/null || true'; }
+
+# ───────────────────────────────────────────────────────────── Versionen
+spiegeln() {
+  if [ ! -d "$SPIEGEL" ]; then git clone -q --mirror "$REPO_URL" "$SPIEGEL"; fi
+  git -C "$SPIEGEL" remote set-url origin "$REPO_URL"
+  git -C "$SPIEGEL" fetch -q --prune --prune-tags --tags origin '+refs/heads/*:refs/heads/*'
+}
+neueste_version() { python3 "$HIER/versionen.py" neueste "$KANAL"; }    # Tags auf stdin
+neuer_als() { python3 "$HIER/versionen.py" neuer "$1" "$2"; }           # exit 0, wenn $1 > $2
+
+# ───────────────────────────────────────────────────────────── Prozess-Lernen → Pull Request
+ERLAUBT='^(agent-host/[^/]+\.(py|md)|agent-host/bin/[^/]+|agent-host/tests/[^/]+|regelwerk/.+)$'
+prozess_status() {  # <id> <status> [feld wert]
+  als_agent_py "$1" "$2" "${3:-}" "${4:-}" <<'PY' || log "Hinweis: Status des Vorschlags $1 nicht geschrieben"
+import os
+from hostlib import locked_json
+with locked_json("prozess") as st:
+    v = (st.get("vorschlaege") or {}).get(os.environ["ARG1"])
+    if v is not None:
+        v["status"] = os.environ["ARG2"]
+        if os.environ["ARG3"]:
+            v[os.environ["ARG3"]] = os.environ["ARG4"]
+PY
+}
+prozess_pr() {  # <id> <patch-ah|-> <patch-rw|-> <titel> <von> <text>  → letzte Zeile: PR-URL
+  local PID="$1" PAH="$2" PRW="$3" PTITEL="$4" PVON="$5" PTEXT="$6" W basis url
+  tempdir W
+  if [ "$PAH" != "-" ]; then als_agent cat "$PAH" > "$W/ah.diff" || { echo "Patch $PAH nicht lesbar"; return 1; }; fi
+  if [ "$PRW" != "-" ]; then als_agent cat "$PRW" > "$W/rw.diff" || { echo "Patch $PRW nicht lesbar"; return 1; }; fi
+  git clone -q "$SPIEGEL" "$W/repo" || return 1
+  basis="refs/tags/$(installiert)"                     # Patches entstehen gegen die installierte Version
+  git -C "$W/repo" rev-parse -q --verify "$basis" >/dev/null || basis=origin/main
+  git -C "$W/repo" checkout -q -b "prozess/$PID" "$basis" || return 1
+  if [ -s "$W/ah.diff" ]; then git -C "$W/repo" apply --directory=agent-host "$W/ah.diff" || { echo "Patch agent-host passt nicht"; return 1; }; fi
+  if [ -s "$W/rw.diff" ]; then git -C "$W/repo" apply --directory=regelwerk "$W/rw.diff" || { echo "Patch Regelwerk passt nicht"; return 1; }; fi
+  git -C "$W/repo" add -A
+  local dateien verboten
+  dateien=$(git -C "$W/repo" diff --cached --name-only)
+  [ -n "$dateien" ] || { echo "Patch ohne Änderungen"; return 1; }
+  verboten=$(echo "$dateien" | grep -Ev "$ERLAUBT" || true)
+  [ -z "$verboten" ] || { echo "Patch ändert nicht erlaubte Dateien: $verboten"; return 1; }
+  # Syntax und Tests als AGENT (der Code stammt aus dem Zustand des Agenten – nie als Admin ausführen)
+  if ! tar -C "$W/repo" -cf - agent-host regelwerk | als_agent bash -c '
+      set -e; D=$(mktemp -d); trap "rm -rf \"$D\"" EXIT; tar -C "$D" -xf -; cd "$D"
+      find agent-host -name "*.py" -print0 | xargs -0 -r -n1 python3 -m py_compile
+      for f in agent-host/bin/*; do if head -1 "$f" | grep -q bash; then bash -n "$f"; fi; done
+      timeout 1200 bash agent-host/tests/run.sh >/dev/null' > "$W/tests.log" 2>&1; then
+    echo "Tests bzw. Syntaxprüfung rot: $(tail -3 "$W/tests.log" | tr '\n' ' ')"; return 1
+  fi
+  git -C "$W/repo" -c user.name="Prozess-Lernen ($AGENT_HOST_RECHNER)" -c user.email="prozess@$(hostname)" commit -q \
+    -m "Prozess-Lernen: $PTITEL" -m "Vom Prozess-Lern-Job auf $AGENT_HOST_RECHNER vorgeschlagen ($PID), freigegeben von $PVON via Telegram." || return 1
+  # Branch-Namensraum der Maschine: überschreiben ist ok (erneuter Versuch nach fehlgeschlagener PR-Anlage)
+  git -C "$W/repo" push -q -f "$REPO_URL" "HEAD:refs/heads/prozess/$PID" || { echo "Push fehlgeschlagen"; return 1; }
+  url=$(python3 "$HIER/github_pr.py" "$REPO_URL" "$GH_TOKEN_DATEI" "prozess/$PID" "Prozess-Lernen: $PTITEL" \
+        "Vorgeschlagen vom Prozess-Lern-Job auf **$AGENT_HOST_RECHNER** ($PID), laut Zustand der Maschine freigegeben von $PVON via Telegram.
+
+$PTEXT
+
+Basis: \`$basis\`. Syntax und Tests liefen auf der Maschine (als Agent) grün. Bitte vor dem Merge prüfen – der Inhalt
+stammt aus einem LLM-Lauf. Nach dem Merge kommt die Änderung mit der nächsten Version auf alle Maschinen." 2>&1) \
+    || { echo "PR-Anlage fehlgeschlagen: $url"; return 1; }
+  echo "$url"
+}
+prozess_prs() {
+  local frei
+  frei=$(als_agent_py <<'PY' 2>/dev/null || true
+from hostlib import read_json
+S = "\x1f"
+for k, v in (read_json("prozess").get("vorschlaege") or {}).items():
+    if v.get("status") == "freigegeben" and (v.get("patch") or v.get("patch_regelwerk")):
+        print(S.join([k, v.get("patch") or "-", v.get("patch_regelwerk") or "-",
+                      (v.get("titel") or "Prozess-Korrektur").replace(S, " ").replace("\n", " ")[:120],
+                      (v.get("von") or "Mensch").replace(S, " "),
+                      (v.get("problem", "") + " / " + v.get("korrektur", "")).replace(S, " ").replace("\n", " ")[:900]]))
+PY
+)
+  [ -n "$frei" ] || return 0
+  if [ ! -s "$GH_TOKEN_DATEI" ]; then log "Prozess-Lernen: kein GitHub-Token ($GH_TOKEN_DATEI) – PR nicht möglich"; return 0; fi
+  local PID PAH PRW PTITEL PVON PTEXT erg titel_html
+  while IFS=$'\x1f' read -r PID PAH PRW PTITEL PVON PTEXT; do
+    [ -n "$PID" ] || continue
+    log "Prozess-Lernen: PR für $PID ($PTITEL)"
+    titel_html=$(printf '%s' "$PTITEL" | html)
+    if erg=$(prozess_pr "$PID" "$PAH" "$PRW" "$PTITEL" "$PVON" "$PTEXT" 2>&1); then
+      erg=$(echo "$erg" | tail -1)
+      prozess_status "$PID" pr_offen pr "$erg"
+      melden "$(tr_text '🛠 Prozess-Verbesserung „{titel}“ als Pull Request angelegt: {pr}
+Nach deinem Merge kommt sie mit der nächsten Version auf alle Maschinen.' titel="$titel_html" pr="$(printf '%s' "$erg" | html)")"
+      log "Prozess-Lernen: $PID → $erg"
+    else
+      prozess_status "$PID" fehlgeschlagen fehler "$(echo "$erg" | tail -5)"
+      melden "$(tr_text '⚠️ Prozess-Verbesserung „{titel}“ konnte nicht als Pull Request angelegt werden: {fehler}' \
+        titel="$titel_html" fehler="$(echo "$erg" | tail -2 | html)")"
+      log "Prozess-Lernen: $PID fehlgeschlagen: $(echo "$erg" | tail -2)"
+    fi
+  done <<< "$frei"
+}
+
+# ───────────────────────────────────────────────────────────── Installation
+rechner_stand() { (cd "$RECHNER_DIR" && find . -type f -not -path './.git/*' -print0 | sort -z | xargs -0 -r sha256sum) | sha256sum | cut -c1-16; }
+
+paket_bauen() {  # <quelle (ausgepackte Version)> <ziel> <version>
+  local Q="$1" P="$2" V="$3"
+  [ -f "$RECHNER_DIR/host.yaml" ] || { log "FEHLER: $RECHNER_DIR/host.yaml fehlt"; return 1; }
+  { [ -d "$Q/agent-host" ] && [ -d "$Q/regelwerk" ]; } || { log "FEHLER: Version $V ohne agent-host/ oder regelwerk/"; return 1; }
+  mkdir -p "$P" || return 1
+  cp "$Q"/agent-host/*.py "$P/" || return 1
+  cp "$Q"/agent-host/*.md "$P/" 2>/dev/null || true
+  for d in bin tests skills vorlagen wissen; do
+    if [ -d "$Q/agent-host/$d" ]; then cp -r "$Q/agent-host/$d" "$P/$d" || return 1; fi
+  done
+  cp -r "$Q/regelwerk" "$P/regelwerk" || return 1
+  mkdir -p "$P/host" && (cd "$RECHNER_DIR" && tar --exclude=.git -cf - .) | tar -x -C "$P/host" || return 1
+  echo "$V" > "$P/.version"; echo "$V" > "$P/regelwerk/.stand"
+  echo "$V+$(rechner_stand)" > "$P/host/.stand"; [ -d "$P/host/regeln" ] && echo "$V+$(rechner_stand)" > "$P/host/regeln/.stand"
+  rechner_stand > "$P/.rechner-stand"
+}
+
+# Code-Bestandteile beim Agenten (alles andere – state, journal, venv, config*.json – bleibt unangetastet)
+CODE_TEILE='*.py *.md bin tests skills vorlagen wissen regelwerk host .version .rechner-stand'
+paket_einspielen() {  # <paket>
+  tar -C "$1" -cf - . | als_agent env CODE_TEILE="$CODE_TEILE" bash -c '
+    set -e; S=$(mktemp -d); trap "rm -rf \"$S\"" EXIT; tar -C "$S" -xf -
+    mkdir -p ~/agent-host ~/.local/bin ~/.claude/agents
+    cd ~/agent-host && for t in $CODE_TEILE; do rm -rf -- $t; done   # nichts aus der alten Version bleibt liegen
+    cp -r "$S"/. ~/agent-host/   # neue Zeitstempel: der Dispatcher erkennt neuen Code an der Änderungszeit
+    install -m 755 "$S"/bin/pruefe ~/.local/bin/pruefe 2>/dev/null || true
+    for b in flow figma; do ln -sf ~/agent-host/bin/$b ~/.local/bin/$b; done   # Werkzeuge der Agenten im PATH
+    cp "$S"/vorlagen/recherche.md ~/.claude/agents/recherche.md 2>/dev/null || true
+    chmod 755 ~/agent-host/bin/* 2>/dev/null || true'
+}
+
+sichern() {  # Code-Stand des Agenten sichern → Pfad der Sicherung
+  als_agent env CODE_TEILE="$CODE_TEILE" bash -c '
+    set -e; Z=~/.local/share/agent-host-sicherung; mkdir -p "$Z"
+    V=$(cat ~/agent-host/.version 2>/dev/null || echo ohne-version)
+    cd ~/agent-host && { tar -cf "$Z/$V.tar" --ignore-failed-read $CODE_TEILE 2>/dev/null || [ -s "$Z/$V.tar" ]; }
+    ls -1t "$Z"/*.tar | tail -n +4 | xargs -r rm -f
+    echo "$Z/$V.tar"'
+}
+
+dispatcher_neustart() {
+  [ "${OHNE_DIENSTE:-}" = 1 ] && return 0
+  als_agent bash -c 'export XDG_RUNTIME_DIR=/run/user/$(id -u)
+    systemctl --user is-enabled agent-dispatcher >/dev/null 2>&1 && systemctl --user restart agent-dispatcher' || true
+}
+
+zuruecksetzen() {  # <sicherung> <alte admin-version>
+  als_agent env T="$1" CODE_TEILE="$CODE_TEILE" bash -c '
+    set -e; cd ~/agent-host && for t in $CODE_TEILE; do rm -rf -- $t; done
+    tar -xmf "$T"' || log "FEHLER: Rücksicherung aus $1 unvollständig"   # -m: neue Zeitstempel für den Dispatcher
+  if [ -n "$2" ] && [ -d "$DATEN/versionen/$2" ]; then ln -sfn "$DATEN/versionen/$2" "$DATEN/aktuell"; fi
+  dispatcher_neustart                  # Jobs laufen als eigene Prozesse weiter (KillMode=process)
+}
+
+ZEITPLAN='[Unit]
+Description=agentic-dev-machine: Selbst-Update alle 5 Minuten
+[Timer]
+OnActiveSec=1min
+OnBootSec=2min
+OnUnitActiveSec=5min
+Persistent=true
+[Install]
+WantedBy=timers.target'
+zeitplan_pruefen() {  # Timer selbst heilen: ohne OnActiveSec wurde er nach der Einrichtung nie fällig (27.11.)
+  [ "${OHNE_DIENSTE:-}" = 1 ] && return 0
+  local f=~/.config/systemd/user/agent-host-update.timer
+  [ -f "$f" ] || return 0
+  if [ "$(cat "$f")" != "$ZEITPLAN" ]; then
+    printf '%s\n' "$ZEITPLAN" > "$f"
+    export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+    systemctl --user daemon-reload && systemctl --user restart agent-host-update.timer || true
+    log "Update-Zeitplan repariert"
+  fi
+}
+
+admin_einspielen() {  # <quelle> <version>: Skripte und Werkzeuge des Admins
+  local Q="$1" V="$2"
+  { rm -rf "$DATEN/versionen/$V" && cp -r "$Q" "$DATEN/versionen/$V"; } || return 1
+  ln -sfn "$DATEN/versionen/$V" "$DATEN/aktuell"
+  mkdir -p ~/.local/bin
+  for s in aktualisieren rechner-einrichten projekt-einrichten gcp-zugang; do ln -sfn "$DATEN/aktuell/agent-host/bin/$s" ~/.local/bin/$s; done
+  ln -sfn "$DATEN/aktuell/einrichtung/version-freigeben.sh" ~/.local/bin/version-freigeben 2>/dev/null || true
+  # die letzten drei Versionen behalten (die aktive immer)
+  ls -1t "$DATEN/versionen" | tail -n +4 | while read -r alt; do [ "$alt" = "$V" ] || rm -rf "${DATEN:?}/versionen/$alt"; done
+}
+
+monitor_einspielen() {  # <quelle>
+  [ "$MONITOR" = ja ] || return 0
+  local Q="$1/monitor" vorher nachher lock_vorher
+  [ -d "$Q" ] || return 0
+  mkdir -p "$MONITOR_DIR"
+  # Getrennte Stände: Dashboard-Server (Python, Katalog) und Web-Zugang/Chat-Host (Node). HTML liest der Web-Zugang
+  # bei jedem Aufruf frisch – dafür braucht kein Dienst einen Neustart. Der Web-Zugang ist das Ziel des Tunnels:
+  # ihn nur neu starten, wenn sich sein eigener Code geändert hat.
+  stand() {  # <teil>: server | chat
+    (cd "$MONITOR_DIR" && if [ "$1" = chat ]; then
+       find ./chat-host -type f \( -name '*.mjs' -o -name '*.js' -o -name '*.json' \) -not -path './chat-host/node_modules/*' \
+         -not -path './chat-host/daten/*' -print0 2>/dev/null
+     else
+       find . -maxdepth 1 -type f \( -name '*.py' -o -name 'i18n.json' \) -print0 2>/dev/null
+     fi | sort -z | xargs -0 -r sha256sum 2>/dev/null | sha256sum); }
+  vorher="$(stand server)|$(stand chat)"
+  lock_vorher=$(sha256sum "$MONITOR_DIR/chat-host/package-lock.json" 2>/dev/null || true)
+  # Daten und Laufzeit bleiben: chat-host/daten, node_modules, Protokolle, Layout, erledigte Entscheidungen
+  (cd "$Q" && tar --exclude=./chat-host/daten --exclude=./chat-host/node_modules --exclude='*.log' \
+     --exclude=./layout.json --exclude=./entscheidungen-erledigt.json -cf - .) | tar -x -C "$MONITOR_DIR" \
+     || { log "Hinweis: Claude Monitor nicht vollständig aktualisiert"; return 0; }
+  nachher="$(stand server)|$(stand chat)"
+  if [ "$lock_vorher" != "$(sha256sum "$MONITOR_DIR/chat-host/package-lock.json" 2>/dev/null || true)" ] \
+     || [ ! -d "$MONITOR_DIR/chat-host/node_modules" ]; then
+    laeuft "Claude Monitor: npm-Pakete des Chat-Hosts" bash -c "export NVM_DIR=\$HOME/.nvm; . \$NVM_DIR/nvm.sh >/dev/null 2>&1 || true
+      cd '$MONITOR_DIR/chat-host' && npm ci" || log "Hinweis: npm ci im Chat-Host fehlgeschlagen"
+  fi
+  if [ "$vorher" != "$nachher" ] && [ "${OHNE_DIENSTE:-}" != 1 ]; then
+    export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+    if [ "${vorher%%|*}" != "${nachher%%|*}" ] && systemctl --user is-enabled claude-monitor >/dev/null 2>&1; then
+      systemctl --user restart claude-monitor 2>/dev/null || true
+      for _ in $(seq 20); do curl -s -m 1 -o /dev/null http://127.0.0.1:8787/api/sessions && break; sleep 0.5; done
+    fi
+    if [ "${vorher#*|}" != "${nachher#*|}" ] && systemctl --user is-enabled claude-monitor-chat >/dev/null 2>&1; then
+      systemctl --user restart claude-monitor-chat 2>/dev/null || true    # Tunnel-Ziel: nur bei eigenem Code
+    fi
+    log "Claude Monitor aktualisiert"
+  fi
+}
+
+vscode_erweiterung() {  # [<quelle> <version>]: Monitor-Erweiterung bauen (Version = Release) und in jedes VS Code der
+  # Maschine installieren (Remote Tunnel, Remote-SSH, lokal). Ohne Argumente: offene Installation nachholen – der
+  # VS Code Server entsteht erst bei der ersten Verbindung.
+  [ "$MONITOR" = ja ] || return 0
+  local Q="${1:-$DATEN/aktuell}" V="${2:-$(basename "$(readlink -f "$DATEN/aktuell" 2>/dev/null || echo)")}" W vsix ziele=() z ok=0
+  [ -f "$Q/monitor/vscode-extension/package.json" ] && [ -n "$V" ] || return 0
+  local soll="$V $(ls -d ~/.vscode/cli/servers/*/ ~/.vscode-server/cli/servers/*/ ~/.vscode-server/bin/*/ 2>/dev/null | sort | tr '\n' ' ')"
+  [ "$(cat "$DATEN/vscode-erweiterung" 2>/dev/null)" = "$soll" ] && return 0
+  for z in ~/.vscode/cli/servers/*/server/bin/code-server ~/.vscode-server/cli/servers/*/server/bin/code-server \
+           ~/.vscode-server/bin/*/bin/code-server; do [ -x "$z" ] && ziele+=("$z"); done
+  [ ${#ziele[@]} -gt 0 ] || return 0      # noch kein VS Code verbunden – nächster Lauf versucht es wieder
+  tempdir W
+  cp -r "$Q/monitor/vscode-extension" "$W/ext"
+  python3 - "$W/ext/package.json" "${V#v}" <<'PY' || return 0
+import json, sys
+p, v = sys.argv[1:]
+d = json.load(open(p)); d["version"] = v; json.dump(d, open(p, "w"), indent=2, ensure_ascii=False)
+PY
+  vsix="$W/ext/$(cd "$W/ext" && python3 build_vsix.py)" || return 0
+  for z in "${ziele[@]}"; do "$z" --install-extension "$vsix" --force >/dev/null 2>&1 && ok=1; done
+  if [ "$ok" = 1 ]; then echo "$soll" > "$DATEN/vscode-erweiterung"; log "VS-Code-Erweiterung Claude Monitor ${V} installiert"; fi
+}
+
+dienste_abgleichen() {  # Bot-Dienste: einer je Projekt mit Token-Datei plus Host-Bot; bei neuem Code neu starten
+  [ "${OHNE_DIENSTE:-}" = 1 ] && return 0
+  als_agent bash -s "$1" <<'EOS' || log "Hinweis: Abgleich der Bot-Dienste fehlgeschlagen"
+export XDG_RUNTIME_DIR=/run/user/$(id -u)
+cd ~/agent-host 2>/dev/null || exit 0
+soll=$(python3 - <<'PY'
+from hostlib import load_config
+import os
+cfg = load_config()
+def da(t): return bool((t or {}).get("token_datei")) and os.path.isfile(os.path.expanduser(t["token_datei"]))
+if da(cfg.get("telegram")): print("_host")
+for p in cfg["projects"]:
+    if da(p.get("telegram")): print(p["project"])
+PY
+)
+for b in $soll; do systemctl --user is-active --quiet "agent-bot@$b.service" || systemctl --user enable --now "agent-bot@$b.service" >/dev/null 2>&1 || true; done
+for u in $(systemctl --user list-units --plain --no-legend 'agent-bot@*' | awk '{print $1}'); do
+  n=${u#agent-bot@}; n=${n%.service}
+  echo "$soll" | grep -qx "$n" || systemctl --user disable --now "$u" >/dev/null 2>&1 || true
+done
+[ "$1" = neu ] && systemctl --user restart 'agent-bot@*' 2>/dev/null || true
+# Jobs sind eigene Prozesse und überleben Neuladen und Neustart des Dispatchers (er übernimmt sie wieder).
+D=~/.config/systemd/user/agent-dispatcher.service.d
+SOLL=$'[Service]\nKillMode=process\n'
+if [ "$(cat "$D/jobs.conf" 2>/dev/null)" != "$(printf '%s' "$SOLL")" ]; then
+  mkdir -p "$D" && printf '%s' "$SOLL" > "$D/jobs.conf" && systemctl --user daemon-reload || true
+fi
+EOS
+}
+
+gesund() {  # <version> <startzeit>: Der Dispatcher meldet die neue Version und lief mindestens eine weitere Runde damit
+  local V="$1" start="$2" ende=$(( $2 + GESUND_SEKUNDEN )) hart=$(( $2 + GESUND_MAX_SEKUNDEN )) erg jetzt
+  als_agent bash -c 'cd ~/agent-host && python3 -c "import hostlib, dispatcher, bot"' >/dev/null 2>&1 \
+    || { echo "Import des neuen Codes schlägt fehl"; return 1; }
+  if [ "${OHNE_DIENSTE:-}" = 1 ] || ! als_agent bash -c 'XDG_RUNTIME_DIR=/run/user/$(id -u) systemctl --user is-enabled agent-dispatcher' >/dev/null 2>&1; then
+    return 0   # Maschine ohne Dispatcher-Dienst (Einrichtung läuft): nur Import prüfen
+  fi
+  while :; do
+    erg=$(als_agent_py "$V" "$start" <<'PY' 2>/dev/null || echo "fehler"
+import os
+from datetime import datetime
+from hostlib import read_json
+s = read_json("status") or {}
+ts = lambda k: datetime.fromisoformat(s[k]).timestamp() if s.get(k) else 0
+v, start = os.environ["ARG1"], float(os.environ["ARG2"])
+if s.get("version") == v and ts("gestartet") >= start - 1 and ts("herzschlag") >= ts("gestartet") + 60:
+    print("gesund")            # neue Version gestartet und mindestens eine weitere Runde gelaufen
+elif s.get("neuladen_wartet") and s.get("version") != v:
+    print("wartet")            # neuer Code liegt bereit, Neuladen wartet auf Hintergrundarbeit des Dispatchers
+elif s.get("version") != v and (s.get("current") or {}).get("phase") and not (s.get("current") or {}).get("wid"):
+    print("wartet")            # Auftrag läuft in der Hauptschleife (Ausrollen, Testumgebung, Vorschau) – erst danach lädt
+                               # der Dispatcher neu; ein Neustart jetzt würde den Auftrag mittendrin abbrechen
+else:
+    print("noch nicht")
+PY
+)
+    [ "$erg" = gesund ] && return 0
+    jetzt=$(date +%s)
+    if [ "$erg" = wartet ] && [ "$jetzt" -lt "$hart" ]; then ende=$(( jetzt + GESUND_SEKUNDEN )); fi
+    if [ "$jetzt" -ge "$ende" ]; then
+      echo "Dispatcher meldet nach $(( jetzt - start )) s nicht die Version $V mit einer vollen Runde"; return 1
+    fi
+    sleep 15
+  done
+}
+
+fehler_setzen() {  # <version> <text>
+  update_setzen "{\"version\": \"$1\", \"status\": \"fehlgeschlagen\", \"fehler\": $(printf '%s' "$2" | json_str)}"
+}
+
+installieren() {  # <version>
+  local V="$1" T alt alt_admin sicherung="" start fehler vorher nachher
+  tempdir T
+  alt=$(installiert); alt_admin=$(basename "$(readlink -f "$DATEN/aktuell" 2>/dev/null || echo)" 2>/dev/null || true)
+  log "Installiere $V (bisher ${alt:-keine}) auf $AGENT_HOST_RECHNER"
+  mkdir -p "$T/quelle"
+  if ! git -C "$SPIEGEL" archive "refs/tags/$V" | tar -x -C "$T/quelle"; then
+    log "Version $V nicht im Spiegel"; fehler_setzen "$V" "Version nicht gefunden"; return 1
+  fi
+  if [ "${AKT_GETESTET:-}" = "$V" ]; then
+    log "Tests der Version $V bereits bestanden (vor der Übergabe)"
+  elif ! laeuft "Tests der Version $V (etwa 1 Min.)" bash -c "timeout 1200 bash '$T/quelle/agent-host/tests/run.sh' > '$T/tests.log' 2>&1"; then
+    fehler="Tests der Version $V sind rot: $( { grep '✗' "$T/tests.log" || tail -3 "$T/tests.log"; } | head -3 | tr '\n' ' ')"
+    log "$fehler"; fehler_setzen "$V" "$fehler"
+    melden "$(tr_text '⚠️ <b>Update {v} nicht installiert</b> auf {rechner} – Tests rot. Es läuft weiter {alt}.' \
+      v="$V" rechner="$AGENT_HOST_RECHNER" alt="${alt:-$(tr_text 'der bisherige Stand')}")"
+    return 1
+  fi
+  # Übergabe an den Updater der neuen Version: Korrekturen am Updater wirken sofort und können ihre eigene
+  # Installation nicht mehr blockieren (27.11.: alter Updater scheiterte an einem Fehler, den v1.0.9 behob).
+  if [ -z "${AKT_UEBERGABE:-}" ] && [ -f "$T/quelle/agent-host/bin/aktualisieren" ] \
+     && ! cmp -s "$(readlink -f "$0")" "$T/quelle/agent-host/bin/aktualisieren"; then
+    local neu="$DATEN/uebergabe"
+    rm -rf "$neu" && mkdir -p "$neu" && cp -r "$T/quelle/agent-host/bin/." "$neu/"
+    log "Updater der Version $V übernimmt die Installation"
+    for d in "${AUFRAEUMEN[@]}"; do rm -rf "$d"; done
+    exec 9>&-                                       # Sperre freigeben – der neue Updater nimmt sie selbst
+    exec env AKT_UEBERGABE=1 AKT_GETESTET="$V" bash "$neu/aktualisieren" --erzwingen "$V"
+  fi
+  paket_bauen "$T/quelle" "$T/paket" "$V" || { fehler_setzen "$V" "Paket nicht gebaut (siehe Protokoll)"; return 1; }
+  if [ -n "$alt" ]; then
+    # Die Sicherung liegt im Home des Agenten – prüfen als Agent (der Admin darf dort nicht hineinsehen)
+    if ! sicherung=$(sichern) || ! als_agent test -s "$sicherung"; then
+      log "Sicherung fehlgeschlagen – keine Installation"; fehler_setzen "$V" "Sicherung fehlgeschlagen"; return 1
+    fi
+  fi
+  vorher=$(als_agent bash -c 'cd ~/agent-host 2>/dev/null && cat bot.py hostlib.py 2>/dev/null | sha256sum' || true)
+  start=$(date +%s)
+  if ! paket_einspielen "$T/paket" || ! admin_einspielen "$T/quelle" "$V"; then
+    fehler="Installation abgebrochen"
+    [ -n "$sicherung" ] && zuruecksetzen "$sicherung" "$alt_admin"
+    fehler_setzen "$V" "$fehler"
+    melden "$(tr_text '⚠️ <b>Update {v}</b> auf {rechner}: {fehler}{zurueck}.' v="$V" rechner="$AGENT_HOST_RECHNER" \
+      fehler="$(tr_text 'Installation abgebrochen')" zurueck="${alt:+$(tr_text ' – zurück auf {alt}' alt="$alt")}")"
+    return 1
+  fi
+  nachher=$(als_agent bash -c 'cd ~/agent-host && cat bot.py hostlib.py | sha256sum')
+  dienste_abgleichen "$([ "$vorher" != "$nachher" ] && echo neu || echo gleich)"
+  if ! fehler=$(gesund "$V" "$start"); then
+    log "Gesundheitsprüfung fehlgeschlagen: $fehler"
+    if [ -n "$sicherung" ]; then
+      zuruecksetzen "$sicherung" "$alt_admin"; dienste_abgleichen neu
+      melden "$(tr_text '↩️ <b>Update {v} zurückgenommen</b> auf {rechner}: {fehler}. Es läuft wieder {alt}.' v="$V" \
+        rechner="$AGENT_HOST_RECHNER" fehler="$(printf '%s' "$fehler" | html)" alt="$alt")"
+    else
+      melden "$(tr_text '⚠️ <b>Update {v}</b> auf {rechner}: {fehler} (keine Sicherung vorhanden).' v="$V" \
+        rechner="$AGENT_HOST_RECHNER" fehler="$(printf '%s' "$fehler" | html)")"
+    fi
+    fehler_setzen "$V" "$fehler"
+    return 1
+  fi
+  monitor_einspielen "$T/quelle"
+  vscode_erweiterung "$T/quelle" "$V" || log "Hinweis: VS-Code-Erweiterung nicht installiert"
+  update_setzen "{\"version\": \"$V\", \"status\": \"installiert\", \"installiert\": $(date +%s)}"
+  if [ -n "$alt" ]; then
+    melden "$(tr_text '✅ <b>{v} installiert</b> auf {rechner} (vorher {alt}). Laufende Jobs liefen weiter.' v="$V" \
+      rechner="$AGENT_HOST_RECHNER" alt="$alt")"
+  fi
+  log "$V installiert"
+}
+
+nur_rechner_konfiguration() {  # geänderte lokale Rechner-Konfiguration ohne neue Version einspielen
+  local T V; tempdir T
+  mkdir -p "$T/host"; (cd "$RECHNER_DIR" && tar --exclude=.git -cf - .) | tar -x -C "$T/host"
+  V=$(installiert)
+  echo "$V+$(rechner_stand)" > "$T/host/.stand"; [ -d "$T/host/regeln" ] && echo "$V+$(rechner_stand)" > "$T/host/regeln/.stand"
+  rechner_stand > "$T/.rechner-stand"
+  tar -C "$T" -cf - . | als_agent bash -c 'set -e; S=$(mktemp -d); trap "rm -rf \"$S\"" EXIT; tar -C "$S" -xf -
+    rm -rf ~/agent-host/host; cp -r "$S/host" ~/agent-host/host; cp "$S/.rechner-stand" ~/agent-host/'
+  log "Rechner-Konfiguration eingespielt"
+}
+
+# ───────────────────────────────────────────────────────────── Ablauf
+spiegeln
+if [ "$MODUS" != pruefen ]; then
+  prozess_prs || log "Prozess-Lernen: Fehler beim Anlegen der Pull Requests (Updates laufen weiter)"
+fi
+
+ZIEL=$(git -C "$SPIEGEL" tag -l 'v*' | neueste_version)
+INST=$(installiert)
+if [ -z "$ZIEL" ]; then log "Noch keine Version (Tag vX.Y.Z) im Repo"; exit 0; fi
+
+if [ "$MODUS" = pruefen ]; then
+  echo "installiert: ${INST:-keine} · neueste ($KANAL): $ZIEL"; exit 0
+fi
+if [ "$MODUS" = erzwingen ]; then
+  installieren "${WUNSCH:-$ZIEL}"; exit $?
+fi
+if [ -z "$INST" ]; then           # Erstinstallation: keine Rückfrage
+  installieren "$ZIEL"; exit $?
+fi
+
+if neuer_als "$ZIEL" "$INST"; then
+  STATUS=$(update_zustand | python3 -c "import json,sys; z=json.load(sys.stdin); print(z.get('status','') if z.get('version')=='$ZIEL' else '')")
+  if [ "$STATUS" = freigegeben ]; then
+    installieren "$ZIEL" || true
+  elif [ "$(update_fragen_setzen "$ZIEL" "$INST" $(( NACHFRAGE_STUNDEN * 3600 )))" = ja ]; then
+    NEU=$(git -C "$SPIEGEL" show "refs/tags/$ZIEL:CHANGELOG.md" 2>/dev/null | python3 "$HIER/versionen.py" auszug "$ZIEL" || true)
+    melden "$(tr_text '🆕 <b>Neue Version {v}</b> für {rechner} (installiert: {inst})
+{aenderungen}
+
+Installieren? Vorher laufen die Tests der neuen Version; geht danach etwas schief, kehrt die Maschine automatisch zu {inst} zurück.' \
+        v="$ZIEL" rechner="$AGENT_HOST_RECHNER" inst="$INST" aenderungen="${NEU:-$(tr_text 'Änderungen: siehe CHANGELOG.md im Repo.')}")" \
+      "[[{\"text\": \"$(tr_text '✅ Installieren')\", \"callback_data\": \"upd_ok|$ZIEL\"}, {\"text\": \"$(tr_text '⏰ Später')\", \"callback_data\": \"upd_spaeter|$ZIEL\"}]]"
+    log "Neue Version $ZIEL – Rückfrage per Telegram"
+  fi                               # fehlgeschlagen/installiert: nicht erneut – nächste Version oder --erzwingen
+fi
+
+# Rechner-Konfiguration (lokal) geändert, z. B. durch projekt-einrichten → sofort einspielen
+if [ -f "$RECHNER_DIR/host.yaml" ] && [ "$(rechner_stand)" != "$(als_agent bash -c 'cat ~/agent-host/.rechner-stand 2>/dev/null || true')" ]; then
+  nur_rechner_konfiguration
+fi
+# Bot-Dienste bei jedem Lauf abgleichen (z. B. neuer Bot-Token per projekt-einrichten --bot-token)
+dienste_abgleichen gleich
+zeitplan_pruefen
+# VS-Code-Erweiterung nachholen, falls VS Code erst nach der Installation verbunden wurde (oder neu ist)
+vscode_erweiterung || true

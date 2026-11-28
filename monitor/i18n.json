@@ -1,0 +1,3490 @@
+{
+ "(Adresse siehe Log)": {
+  "en": "(address: see log)",
+  "es": "(dirección: ver log)"
+ },
+ "(Klick klappt die Liste auf)": {
+  "en": "(Click to expand the list)",
+  "es": "(Haz clic para desplegar la lista)"
+ },
+ "(Wechsel = Neueinrichtung mit rechner-einrichten)": {
+  "en": "(changing it = new setup with rechner-einrichten)",
+  "es": "(cambiarlo = nueva configuración con rechner-einrichten)"
+ },
+ "(keine Ausgabe)": {
+  "en": "(no output)",
+  "es": "(sin salida)"
+ },
+ "(leer)": {
+  "en": "(empty)",
+  "es": "(vacío)"
+ },
+ "(noch keine Ausgabe)": {
+  "en": "(no output yet)",
+  "es": "(aún sin salida)"
+ },
+ "(optional)": {
+  "en": "(optional)",
+  "es": "(opcional)"
+ },
+ "({n} neue Commits)": {
+  "en": "({n} new commits)",
+  "es": "({n} commits nuevos)"
+ },
+ "1 Agent": {
+  "en": "1 agent",
+  "es": "1 agente"
+ },
+ "1 Agent arbeitet": {
+  "en": "1 agent working",
+  "es": "1 agente trabajando"
+ },
+ "1. Abo": {
+  "en": "1. Subscription",
+  "es": "1. Suscripción"
+ },
+ "2. Extra-Credits": {
+  "en": "2. Extra credits",
+  "es": "2. Créditos extra"
+ },
+ "3. API-Key": {
+  "en": "3. API key",
+  "es": "3. Clave API"
+ },
+ "7 Tage": {
+  "en": "7 days",
+  "es": "7 días"
+ },
+ "? (online prüfen)": {
+  "en": "? (check online)",
+  "es": "? (comprobar en línea)"
+ },
+ "ADO-PAT (Admin)": {
+  "en": "ADO PAT (admin)",
+  "es": "PAT de ADO (admin)"
+ },
+ "ADO-PAT (Agent)": {
+  "en": "ADO PAT (agent)",
+  "es": "PAT de ADO (agente)"
+ },
+ "ADO-Projekt": {
+  "en": "ADO project",
+  "es": "Proyecto de ADO"
+ },
+ "ADO-Projekt neu anlegen, falls es fehlt": {
+  "en": "Create the ADO project if it does not exist",
+  "es": "Crear el proyecto de ADO si no existe"
+ },
+ "ADO-Projekt öffnen": {
+  "en": "Open ADO project",
+  "es": "Abrir proyecto de ADO"
+ },
+ "API heute {betrag}": {
+  "en": "API today {betrag}",
+  "es": "API hoy {betrag}"
+ },
+ "API-Fallback": {
+  "en": "API fallback",
+  "es": "Respaldo por API"
+ },
+ "API-Key": {
+  "en": "API key",
+  "es": "Clave API"
+ },
+ "API-Key: {wert}": {
+  "en": "API key: {wert}",
+  "es": "Clave API: {wert}"
+ },
+ "API-Kosten heute": {
+  "en": "API costs today",
+  "es": "Costes de API hoy"
+ },
+ "API-Läufe dieses Projekts laut Journal; das Tagesbudget gilt für den ganzen Host": {
+  "en": "API runs of this project according to the journal; the daily budget applies to the whole host",
+  "es": "Ejecuciones por API de este proyecto según el registro; el presupuesto diario se aplica a todo el host"
+ },
+ "API-Preis der Abo-Läufe": {
+  "en": "API price of subscription runs",
+  "es": "Precio API de las ejecuciones con suscripción"
+ },
+ "Abfrage-Intervall (Sekunden)": {
+  "en": "Polling interval (seconds)",
+  "es": "Intervalo de consulta (segundos)"
+ },
+ "Abhängigkeiten": {
+  "en": "Dependencies",
+  "es": "Dependencias"
+ },
+ "Ablauf": {
+  "en": "Expires",
+  "es": "Caduca"
+ },
+ "Ablehnen": {
+  "en": "Deny",
+  "es": "Rechazar"
+ },
+ "Abmelden": {
+  "en": "Sign out",
+  "es": "Cerrar sesión"
+ },
+ "Abmelden?": {
+  "en": "Sign out?",
+  "es": "¿Cerrar sesión?"
+ },
+ "Abo": {
+  "en": "Subscription",
+  "es": "Suscripción"
+ },
+ "Abo (Gegenwert {betrag})": {
+  "en": "Subscription (worth {betrag})",
+  "es": "Suscripción (equivale a {betrag})"
+ },
+ "Abo im Limit bis {zeit}.": {
+  "en": "Subscription at its limit until {zeit}.",
+  "es": "Suscripción en el límite hasta {zeit}."
+ },
+ "Abo im Limit – läuft über den Claude-API-Key (kostet)": {
+  "en": "Subscription at its limit – running on the Claude API key (paid)",
+  "es": "Suscripción en el límite: se ejecuta con la clave de API de Claude (de pago)"
+ },
+ "Abo ist erzwungen.": {
+  "en": "subscription is forced.",
+  "es": "la suscripción está forzada."
+ },
+ "Abo-Anmeldungen": {
+  "en": "Subscription logins",
+  "es": "Inicios de sesión de suscripciones"
+ },
+ "Abo-Gegenwert + API": {
+  "en": "Subscription value + API",
+  "es": "Valor de suscripción + API"
+ },
+ "Abo-Gegenwert heute": {
+  "en": "Subscription value today",
+  "es": "Valor de suscripción hoy"
+ },
+ "Abo-Gegenwert pro Tag": {
+  "en": "Subscription value per day",
+  "es": "Valor de suscripción por día"
+ },
+ "Abo-Kontingent erschöpft – läuft über die Extra-Credits (kostet)": {
+  "en": "Subscription quota used up – running on extra credits (paid)",
+  "es": "Cuota de la suscripción agotada: se ejecuta con créditos extra (de pago)"
+ },
+ "Abruf fehlgeschlagen": {
+  "en": "Request failed",
+  "es": "Error al obtener los datos"
+ },
+ "Agentic Flow öffnen": {
+  "en": "Open Agentic Flow",
+  "es": "Abrir Agentic Flow"
+ },
+ "Aktualisieren fehlgeschlagen: {fehler}": {
+  "en": "Refresh failed: {fehler}",
+  "es": "Error al actualizar: {fehler}"
+ },
+ "Aktualisiert um {zeit}": {
+  "en": "Refreshed at {zeit}",
+  "es": "Actualizado a las {zeit}"
+ },
+ "Aktuell: {wert}": {
+  "en": "Current: {wert}",
+  "es": "Actual: {wert}"
+ },
+ "Alle": {
+  "en": "All",
+  "es": "Todos"
+ },
+ "Alle Projekte · {n} Agenten laufen": {
+  "en": "All projects · {n} agents running",
+  "es": "Todos los proyectos · {n} agentes en ejecución"
+ },
+ "Alle freigegebenen Tickets der laufenden Welle(n) – von Ready for Agent bis Done": {
+  "en": "All approved tickets of the current wave(s) – from Ready for Agent to Done",
+  "es": "Todos los tickets aprobados de la(s) ola(s) en curso: de Ready for Agent a Done"
+ },
+ "Am einfachsten mit dem Guide: im Chat {beispiel}. Oder unten unter „Einrichtung“ direkt eintragen.": {
+  "en": "Easiest with the guide: in the chat, {beispiel}. Or enter it directly below under “Setup”.",
+  "es": "Lo más fácil es con la guía: en el chat, {beispiel}. O introdúcelo directamente abajo en «Configuración»."
+ },
+ "An den Bot übergeben…": {
+  "en": "Handed to the bot…",
+  "es": "Enviado al bot…"
+ },
+ "Anbieter": {
+  "en": "Provider",
+  "es": "Proveedor"
+ },
+ "Andere Antwort …": {
+  "en": "Other answer …",
+  "es": "Otra respuesta …"
+ },
+ "Anderer Ordner …": {
+  "en": "Other folder …",
+  "es": "Otra carpeta …"
+ },
+ "Angaben (* Pflicht)": {
+  "en": "Parameters (* required)",
+  "es": "Parámetros (* obligatorio)"
+ },
+ "Anlegen": {
+  "en": "Create",
+  "es": "Crear"
+ },
+ "Anlegen im Terminal:": {
+  "en": "Create it in a terminal:",
+  "es": "Créala en una terminal:"
+ },
+ "Annehmen · Edits automatisch": {
+  "en": "Accept · auto-accept edits",
+  "es": "Aceptar · ediciones automáticas"
+ },
+ "Annehmen · Nachfragen": {
+  "en": "Accept · ask first",
+  "es": "Aceptar · preguntar antes"
+ },
+ "Anteil der Reviews, die in Runde 1 bestehen (gemessen ab {ab})": {
+  "en": "Share of reviews passing in round 1 (measured since {ab})",
+  "es": "Porcentaje de revisiones aprobadas en la ronda 1 (medido desde {ab})"
+ },
+ "Anteil {projekt} · {summe} gesamt": {
+  "en": "Share of {projekt} · {summe} total",
+  "es": "Parte de {projekt} · {summe} en total"
+ },
+ "Antwort aufheben": {
+  "en": "Cancel reply",
+  "es": "Cancelar respuesta"
+ },
+ "Antworten": {
+  "en": "Answer",
+  "es": "Responder"
+ },
+ "Anzeige leeren": {
+  "en": "Clear view",
+  "es": "Vaciar vista"
+ },
+ "Arbeitet: {was}": {
+  "en": "Working: {was}",
+  "es": "Trabajando: {was}"
+ },
+ "Arbeitsbereich": {
+  "en": "Workspace",
+  "es": "Espacio de trabajo"
+ },
+ "Auf diese Nachricht antworten (z. B. Fragen F1: …)": {
+  "en": "Reply to this message (e.g. questions F1: …)",
+  "es": "Responder a este mensaje (p. ej. preguntas F1: …)"
+ },
+ "Auf neue Version prüfen": {
+  "en": "Check for a new version",
+  "es": "Buscar nueva versión"
+ },
+ "Auftrag": {
+  "en": "Task",
+  "es": "Tarea"
+ },
+ "Auftrag an Codex ({n} Zeilen)": {
+  "en": "Task for Codex ({n} lines)",
+  "es": "Encargo para Codex ({n} líneas)"
+ },
+ "Aufträge": {
+  "en": "Jobs",
+  "es": "Trabajos"
+ },
+ "Ausblenden": {
+  "en": "Hide",
+  "es": "Ocultar"
+ },
+ "Ausgabe ({n} Zeilen)": {
+  "en": "Output ({n} lines)",
+  "es": "Salida ({n} líneas)"
+ },
+ "Ausgeblendet:": {
+  "en": "Hidden:",
+  "es": "Ocultos:"
+ },
+ "Ausrollen": {
+  "en": "Deploy",
+  "es": "Desplegar"
+ },
+ "Ausschnitt": {
+  "en": "excerpt",
+  "es": "fragmento"
+ },
+ "Bau ist beauftragt": {
+  "en": "Build requested",
+  "es": "Compilación solicitada"
+ },
+ "Beauftragt": {
+  "en": "Queued",
+  "es": "En cola"
+ },
+ "Beauftragt:": {
+  "en": "Queued:",
+  "es": "En cola:"
+ },
+ "Beendet": {
+  "en": "Finished",
+  "es": "Finalizado"
+ },
+ "Beendet mit Fehler": {
+  "en": "Finished with error",
+  "es": "Finalizado con error"
+ },
+ "Befehl fehlgeschlagen: {fehler}": {
+  "en": "Command failed: {fehler}",
+  "es": "Falló el comando: {fehler}"
+ },
+ "Befehl übergeben: {aktion}": {
+  "en": "Command sent: {aktion}",
+  "es": "Orden enviada: {aktion}"
+ },
+ "Bei beiden Limits (5 Std. und Woche)": {
+  "en": "At both limits (5 h and weekly)",
+  "es": "En ambos límites (5 h y semanal)"
+ },
+ "Benachrichtigungen": {
+  "en": "Notifications",
+  "es": "Notificaciones"
+ },
+ "Beobachtung": {
+  "en": "Observe",
+  "es": "Observación"
+ },
+ "Beobachtungsmodus": {
+  "en": "observe mode",
+  "es": "modo observación"
+ },
+ "Bereit": {
+  "en": "Ready",
+  "es": "Listo"
+ },
+ "Bereit zum Ausrollen: {version}": {
+  "en": "Ready to deploy: {version}",
+  "es": "Listo para desplegar: {version}"
+ },
+ "Binärdatei": {
+  "en": "Binary file",
+  "es": "Archivo binario"
+ },
+ "Bisheriger Verlauf geladen. Ab hier geht es in dieser Sitzung weiter.": {
+  "en": "Previous history loaded. The session continues from here.",
+  "es": "Historial anterior cargado. La sesión continúa a partir de aquí."
+ },
+ "Bitte eine Option wählen oder eigenen Text schreiben.": {
+  "en": "Please pick an option or write your own text.",
+  "es": "Elige una opción o escribe tu propio texto."
+ },
+ "Bitte oben bei „Du“ deinen Namen eintragen – er steht im Verlauf.": {
+  "en": "Please enter your name under “You” at the top – it is shown in the history.",
+  "es": "Escribe tu nombre arriba en «Tú»: aparece en el historial."
+ },
+ "Bitte {nr} beantworten.": {
+  "en": "Please answer {nr}.",
+  "es": "Responde a {nr}."
+ },
+ "Board": {
+  "en": "Board",
+  "es": "Tablero"
+ },
+ "Board im Azure DevOps öffnen": {
+  "en": "Open board in Azure DevOps",
+  "es": "Abrir tablero en Azure DevOps"
+ },
+ "Board in Linear öffnen": {
+  "en": "Open board in Linear",
+  "es": "Abrir tablero en Linear"
+ },
+ "Board nicht lesbar: {fehler}": {
+  "en": "Board not readable: {fehler}",
+  "es": "No se puede leer el tablero: {fehler}"
+ },
+ "Boards und Repos": {
+  "en": "Boards and repos",
+  "es": "Tableros y repos"
+ },
+ "Bot des Projekts {n}": {
+  "en": "Bot of project {n}",
+  "es": "Bot del proyecto {n}"
+ },
+ "Bot verarbeitet deine Eingabe…": {
+  "en": "Bot is processing your input…",
+  "es": "El bot está procesando tu mensaje…"
+ },
+ "Bot-Token gespeichert{info}. Der Bot-Dienst startet mit dem nächsten Update-Lauf – dann dem Bot /start schicken.": {
+  "en": "Bot token saved{info}. The bot service starts with the next update run – then send /start to the bot.",
+  "es": "Token del bot guardado{info}. El servicio del bot arranca con la próxima actualización; después envía /start al bot."
+ },
+ "Bot-Token hinterlegen": {
+  "en": "Add bot token",
+  "es": "Añadir token del bot"
+ },
+ "Branch oder Commit": {
+  "en": "Branch or commit",
+  "es": "Rama o commit"
+ },
+ "Braucht dich": {
+  "en": "Needs you",
+  "es": "Te necesita"
+ },
+ "Browser-Benachrichtigungen": {
+  "en": "Browser notifications",
+  "es": "Notificaciones del navegador"
+ },
+ "Budget aufheben": {
+  "en": "Lift budget",
+  "es": "Quitar presupuesto"
+ },
+ "Budget {betrag}": {
+  "en": "Budget {betrag}",
+  "es": "Presupuesto {betrag}"
+ },
+ "Budget-Quelle": {
+  "en": "Budget source",
+  "es": "Fuente del presupuesto"
+ },
+ "Budgetgrenze für API-Runden im Chat aufheben": {
+  "en": "Lift the budget limit for API turns in the chat",
+  "es": "Quitar el límite de presupuesto para las rondas de API en el chat"
+ },
+ "CI-Skript": {
+  "en": "CI script",
+  "es": "Script de CI"
+ },
+ "CLIs der Anbieter": {
+  "en": "Provider CLIs",
+  "es": "CLI de los proveedores"
+ },
+ "Chat schließen (Sitzung bleibt in Claude Code erhalten)": {
+  "en": "Close chat (the session stays in Claude Code)",
+  "es": "Cerrar chat (la sesión se conserva en Claude Code)"
+ },
+ "Chat-Budget erreicht, die Runde wurde angehalten.": {
+  "en": "Chat budget reached, the turn was stopped.",
+  "es": "Presupuesto del chat alcanzado, la ronda se detuvo."
+ },
+ "Chat-Host konnte nicht gestartet werden.": {
+  "en": "The chat host could not be started.",
+  "es": "No se pudo iniciar el host del chat."
+ },
+ "Chats laufen über den API-Key.": {
+  "en": "Chats run on the API key.",
+  "es": "Los chats usan la clave de API."
+ },
+ "Claude Code Chat öffnen (letzte Unterhaltung)": {
+  "en": "Open Claude Code chat (last conversation)",
+  "es": "Abrir el chat de Claude Code (última conversación)"
+ },
+ "Claude fragt": {
+  "en": "Claude asks",
+  "es": "Claude pregunta"
+ },
+ "Claude springt ein, wenn Codex im Limit ist": {
+  "en": "Claude steps in when Codex hits its limit",
+  "es": "Claude interviene cuando Codex llega a su límite"
+ },
+ "Claude · 5 Stunden": {
+  "en": "Claude · 5 hours",
+  "es": "Claude · 5 horas"
+ },
+ "Claude · Woche": {
+  "en": "Claude · week",
+  "es": "Claude · semana"
+ },
+ "Claude-Abo (5 Std. / Woche)": {
+  "en": "Claude subscription (5 h / week)",
+  "es": "Suscripción de Claude (5 h / semana)"
+ },
+ "Claude-Abo (Agent)": {
+  "en": "Claude subscription (agent)",
+  "es": "Suscripción de Claude (agente)"
+ },
+ "Claude-Chat „{titel}“ ist fertig.": {
+  "en": "Claude chat “{titel}” is done.",
+  "es": "El chat de Claude «{titel}» ha terminado."
+ },
+ "Claude-Chat „{titel}“ wartet auf dich: {text}": {
+  "en": "Claude chat “{titel}” is waiting for you: {text}",
+  "es": "El chat de Claude «{titel}» te espera: {text}"
+ },
+ "Claude-Chat „{titel}“: Fehler, bitte ansehen.": {
+  "en": "Claude chat “{titel}”: error, please take a look.",
+  "es": "Chat de Claude «{titel}»: error, revísalo."
+ },
+ "Claude-Chats: {n} offen": {
+  "en": "Claude chats: {n} open",
+  "es": "Chats de Claude: {n} abiertos"
+ },
+ "Claude-Chats: {offen} offen, {arbeiten} arbeiten, {warten} warten auf dich.": {
+  "en": "Claude chats: {offen} open, {arbeiten} working, {warten} waiting for you.",
+  "es": "Chats de Claude: {offen} abiertos, {arbeiten} trabajando, {warten} esperándote."
+ },
+ "Claude-Code-Sitzung fortsetzen": {
+  "en": "Continue Claude Code session",
+  "es": "Continuar sesión de Claude Code"
+ },
+ "Claude-Code-Sitzung fortsetzen …": {
+  "en": "Continue Claude Code session …",
+  "es": "Continuar sesión de Claude Code …"
+ },
+ "Claude-Code-Sitzung im Chat fortsetzen": {
+  "en": "Continue Claude Code session in chat",
+  "es": "Continuar sesión de Claude Code en el chat"
+ },
+ "Cluster-Angaben (Kubernetes)": {
+  "en": "Cluster parameters (Kubernetes)",
+  "es": "Parámetros del clúster (Kubernetes)"
+ },
+ "Codex (Reviews): {text}": {
+  "en": "Codex (reviews): {text}",
+  "es": "Codex (revisiones): {text}"
+ },
+ "Codex nur bis 5-Std.-Kontingent (%)": {
+  "en": "Codex only up to 5-hour quota (%)",
+  "es": "Codex solo hasta la cuota de 5 h (%)"
+ },
+ "Codex nur bis Wochenkontingent (%)": {
+  "en": "Codex only up to weekly quota (%)",
+  "es": "Codex solo hasta la cuota semanal (%)"
+ },
+ "Codex setzt kleine Typen um": {
+  "en": "Codex implements small types",
+  "es": "Codex implementa tipos pequeños"
+ },
+ "Codex · 5 Stunden": {
+  "en": "Codex · 5 hours",
+  "es": "Codex · 5 horas"
+ },
+ "Codex · Woche": {
+  "en": "Codex · week",
+  "es": "Codex · semana"
+ },
+ "Codex-Aufwand (effort)": {
+  "en": "Codex effort",
+  "es": "Esfuerzo de Codex (effort)"
+ },
+ "Codex-Befehl": {
+  "en": "Codex command",
+  "es": "Comando de Codex"
+ },
+ "Codex-Modell": {
+  "en": "Codex model",
+  "es": "Modelo de Codex"
+ },
+ "Codex/ChatGPT-Abo (Agent)": {
+  "en": "Codex/ChatGPT subscription (agent)",
+  "es": "Suscripción de Codex/ChatGPT (agente)"
+ },
+ "Das Abo ist im Limit. Abo ist von Hand erzwungen, deshalb kein Wechsel auf den API-Key.": {
+  "en": "The subscription is at its limit. Subscription is forced by hand, so no switch to the API key.",
+  "es": "La suscripción está en el límite. Está forzada a mano, así que no se cambia a la clave de API."
+ },
+ "Dashboard-Server konnte nicht gestartet werden.": {
+  "en": "The dashboard server could not be started.",
+  "es": "No se pudo iniciar el servidor del panel."
+ },
+ "Datei": {
+  "en": "File",
+  "es": "Archivo"
+ },
+ "Datei nicht gefunden": {
+  "en": "File not found",
+  "es": "Archivo no encontrado"
+ },
+ "Datei nicht gefunden: {pfad}": {
+  "en": "File not found: {pfad}",
+  "es": "Archivo no encontrado: {pfad}"
+ },
+ "Datei zu groß": {
+  "en": "File too large",
+  "es": "Archivo demasiado grande"
+ },
+ "Datei – der Pfad wird gesetzt": {
+  "en": "File – the path is set",
+  "es": "Archivo – se establece la ruta"
+ },
+ "Dateien": {
+  "en": "Files",
+  "es": "Archivos"
+ },
+ "Dauer": {
+  "en": "Duration",
+  "es": "Duración"
+ },
+ "Denkt nach…": {
+  "en": "Thinking…",
+  "es": "Pensando…"
+ },
+ "Details": {
+  "en": "Details",
+  "es": "Detalles"
+ },
+ "Die Sprache wechselt nach dem nächsten Update-Lauf (≤ 5 Min.); die Seite stellt sich dann von selbst um.": {
+  "en": "The language changes after the next update run (≤ 5 min); the page then switches by itself.",
+  "es": "El idioma cambia tras la próxima actualización (≤ 5 min); la página se adapta sola."
+ },
+ "Diese Kachel gilt für den ganzen Agent-Host, nicht nur für das gewählte Projekt": {
+  "en": "This tile applies to the whole agent host, not just the selected project",
+  "es": "Este panel se aplica a todo el host de agentes, no solo al proyecto seleccionado"
+ },
+ "Dieser Browser unterstützt keine Benachrichtigungen.": {
+  "en": "This browser does not support notifications.",
+  "es": "Este navegador no admite notificaciones."
+ },
+ "Diff ansehen": {
+  "en": "View diff",
+  "es": "Ver diff"
+ },
+ "Dispatcher ist pausiert": {
+  "en": "Dispatcher is paused",
+  "es": "El dispatcher está en pausa"
+ },
+ "Dispatcher pausiert": {
+  "en": "Dispatcher paused",
+  "es": "Dispatcher en pausa"
+ },
+ "Du": {
+  "en": "You",
+  "es": "Tú"
+ },
+ "Du:": {
+  "en": "You:",
+  "es": "Tú:"
+ },
+ "Durchlaufzeit": {
+  "en": "Lead time",
+  "es": "Tiempo de ciclo"
+ },
+ "Edits automatisch": {
+  "en": "Auto-accept edits",
+  "es": "Ediciones automáticas"
+ },
+ "Eigene Antwort auf {nr}": {
+  "en": "Your own answer to {nr}",
+  "es": "Tu propia respuesta a {nr}"
+ },
+ "Eigene Anweisung an den Agenten – er macht damit eine weitere Runde": {
+  "en": "Your own instruction to the agent – it will do another round with it",
+  "es": "Tu propia instrucción al agente: hará otra ronda con ella"
+ },
+ "Eigene Entscheidung": {
+  "en": "Own decision",
+  "es": "Decisión propia"
+ },
+ "Einrichtung": {
+  "en": "Setup",
+  "es": "Configuración"
+ },
+ "Einrichtung gelöscht": {
+  "en": "Setup deleted",
+  "es": "Configuración eliminada"
+ },
+ "Einrichtung läuft – Protokoll unten.": {
+  "en": "Setup running – log below.",
+  "es": "Configuración en curso; registro abajo."
+ },
+ "Einrichtung löschen": {
+  "en": "Delete setup",
+  "es": "Eliminar configuración"
+ },
+ "Einrichtung von {name} gespeichert": {
+  "en": "Setup of {name} saved",
+  "es": "Configuración de {name} guardada"
+ },
+ "Einstellungen der Maschine": {
+  "en": "Machine settings",
+  "es": "Ajustes de la máquina"
+ },
+ "Einstellungen nicht lesbar": {
+  "en": "Settings could not be read",
+  "es": "No se pudieron leer los ajustes"
+ },
+ "Einstellungen · {rechner}": {
+  "en": "Settings · {rechner}",
+  "es": "Ajustes · {rechner}"
+ },
+ "Einstellungen: {fehler}": {
+  "en": "Settings: {fehler}",
+  "es": "Ajustes: {fehler}"
+ },
+ "Entfernen": {
+  "en": "Remove",
+  "es": "Quitar"
+ },
+ "Entscheidungen": {
+  "en": "Decisions",
+  "es": "Decisiones"
+ },
+ "Entscheidungen, Konflikte, Fehler": {
+  "en": "Decisions, conflicts, errors",
+  "es": "Decisiones, conflictos, errores"
+ },
+ "Ergebnis": {
+  "en": "Result",
+  "es": "Resultado"
+ },
+ "Ergebnis:": {
+  "en": "Result:",
+  "es": "Resultado:"
+ },
+ "Erlauben": {
+  "en": "Allow",
+  "es": "Permitir"
+ },
+ "Erledigt": {
+  "en": "Done",
+  "es": "Hecho"
+ },
+ "Erneuern": {
+  "en": "Renew",
+  "es": "Renovar"
+ },
+ "Erscheint in Telegram als „💻 … (VS Code)“ und wird genauso verarbeitet.": {
+  "en": "Shows up in Telegram as “💻 … (VS Code)” and is processed the same way.",
+  "es": "Aparece en Telegram como «💻 … (VS Code)» y se procesa igual."
+ },
+ "Es starten keine neuen Jobs": {
+  "en": "No new jobs are started",
+  "es": "No se inician trabajos nuevos"
+ },
+ "Extra-Credits": {
+  "en": "Extra credits",
+  "es": "Créditos extra"
+ },
+ "Extra-Credits diesen Monat: {verbraucht} von {limit} verbraucht": {
+  "en": "Extra credits this month: {verbraucht} of {limit} used",
+  "es": "Créditos extra este mes: {verbraucht} de {limit} usados"
+ },
+ "Extra-Credits gelten": {
+  "en": "Extra credits apply to",
+  "es": "Los créditos extra cubren"
+ },
+ "Extra-Credits und API-Budget": {
+  "en": "Extra credits and API budget",
+  "es": "Créditos extra y presupuesto de API"
+ },
+ "Extra-Credits: {wert}": {
+  "en": "Extra credits: {wert}",
+  "es": "Créditos extra: {wert}"
+ },
+ "Fallback · API-Key": {
+  "en": "Fallback · API key",
+  "es": "Alternativa · clave de API"
+ },
+ "Fehler": {
+  "en": "Error",
+  "es": "Error"
+ },
+ "Fehler (Exit {rc})": {
+  "en": "Error (exit {rc})",
+  "es": "Error (salida {rc})"
+ },
+ "Fehler ({rc})": {
+  "en": "Error ({rc})",
+  "es": "Error ({rc})"
+ },
+ "Fehler, bitte ansehen.": {
+  "en": "Error, please take a look.",
+  "es": "Error, revísalo."
+ },
+ "Fehler: {fehler}": {
+  "en": "Error: {fehler}",
+  "es": "Error: {fehler}"
+ },
+ "Fehler: {text}": {
+  "en": "Error: {text}",
+  "es": "Error: {text}"
+ },
+ "Fertig – wartet auf dich": {
+  "en": "Done – waiting for you",
+  "es": "Listo: te está esperando"
+ },
+ "Fertig.": {
+  "en": "Done.",
+  "es": "Terminado."
+ },
+ "Fertig. Der Flow arbeitet mit deinen Entscheidungen weiter.": {
+  "en": "Done. The flow continues with your decisions.",
+  "es": "Listo. El flujo continúa con tus decisiones."
+ },
+ "Figma-Token (Agent)": {
+  "en": "Figma token (agent)",
+  "es": "Token de Figma (agente)"
+ },
+ "Firmenlogo": {
+  "en": "Company logo",
+  "es": "Logotipo de la empresa"
+ },
+ "Fortsetzen": {
+  "en": "Resume",
+  "es": "Continuar"
+ },
+ "Fortsetzen übergeben.": {
+  "en": "Resume requested.",
+  "es": "Reanudación solicitada."
+ },
+ "Fortsetzen …": {
+  "en": "Resume …",
+  "es": "Continuar …"
+ },
+ "Fortsetzen: {fehler}": {
+  "en": "Continue: {fehler}",
+  "es": "Continuar: {fehler}"
+ },
+ "Für dieses Projekt starten keine neuen Jobs": {
+  "en": "No new jobs start for this project",
+  "es": "No se inician trabajos nuevos para este proyecto"
+ },
+ "Für {projekt} keine neuen Jobs mehr starten – laufende Jobs laufen zu Ende": {
+  "en": "Stop starting new jobs for {projekt} – running jobs will finish",
+  "es": "No iniciar más trabajos para {projekt}; los trabajos en curso terminarán"
+ },
+ "Für {projekt} wieder neue Jobs starten": {
+  "en": "Start new jobs for {projekt} again",
+  "es": "Volver a iniciar trabajos para {projekt}"
+ },
+ "Gebaut": {
+  "en": "Built",
+  "es": "Compilada"
+ },
+ "Gelöscht": {
+  "en": "Deleted",
+  "es": "Eliminado"
+ },
+ "Gemergt heute": {
+  "en": "Merged today",
+  "es": "Fusionados hoy"
+ },
+ "Gemergt pro Tag": {
+  "en": "Merged per day",
+  "es": "Fusionados por día"
+ },
+ "Gerade arbeitet in keinem Projekt ein Agent.": {
+  "en": "No agent is working in any project right now.",
+  "es": "Ahora mismo no hay ningún agente trabajando en ningún proyecto."
+ },
+ "Gespeichert (Commit {commit}) – wird sofort beim Agenten eingespielt (spätestens in 5 Min.).": {
+  "en": "Saved (commit {commit}) – applied on the agent right away (within 5 min).",
+  "es": "Guardado (commit {commit}); se aplica en el agente enseguida (en 5 min como máximo)."
+ },
+ "Gespeichert und geprüft{info}{ablauf}.": {
+  "en": "Saved and verified{info}{ablauf}.",
+  "es": "Guardado y verificado{info}{ablauf}."
+ },
+ "Gestoppt": {
+  "en": "Stopped",
+  "es": "Detenido"
+ },
+ "Gestoppt.": {
+  "en": "Stopped.",
+  "es": "Detenido."
+ },
+ "Gestrichelte Linie = WIP-Limit aus dem ADO-Board": {
+  "en": "Dashed line = WIP limit from the ADO board",
+  "es": "Línea discontinua = límite WIP del tablero de ADO"
+ },
+ "Geändert": {
+  "en": "Changed",
+  "es": "Modificado"
+ },
+ "Gilt ab dem nächsten Start bzw. Neustart.": {
+  "en": "Applies from the next start or restart.",
+  "es": "Se aplica desde el próximo inicio o reinicio."
+ },
+ "Gilt für Dashboard, Telegram-Meldungen und die Texte der Agenten – nach dem nächsten Update-Lauf (≤ 5 Min.)": {
+  "en": "Applies to the dashboard, Telegram messages and the agents' texts – after the next update run (≤ 5 min)",
+  "es": "Se aplica al panel, a los mensajes de Telegram y a los textos de los agentes, tras la próxima actualización (≤ 5 min)"
+ },
+ "GitHub-Repo": {
+  "en": "GitHub repo",
+  "es": "Repo de GitHub"
+ },
+ "GitHub-Token (Admin)": {
+  "en": "GitHub token (admin)",
+  "es": "Token de GitHub (admin)"
+ },
+ "GitHub-Token (Agent)": {
+  "en": "GitHub token (agent)",
+  "es": "Token de GitHub (agente)"
+ },
+ "Gleichzeitige CI-Läufe": {
+  "en": "Concurrent CI runs",
+  "es": "Ejecuciones de CI simultáneas"
+ },
+ "Gleichzeitige Claude-Jobs": {
+  "en": "Concurrent Claude jobs",
+  "es": "Trabajos de Claude simultáneos"
+ },
+ "Gleichzeitige Codex-Jobs": {
+  "en": "Concurrent Codex jobs",
+  "es": "Trabajos de Codex simultáneos"
+ },
+ "Gültigkeit online prüfen": {
+  "en": "Check validity online",
+  "es": "Comprobar validez en línea"
+ },
+ "Heute": {
+  "en": "Today",
+  "es": "Hoy"
+ },
+ "Hier arbeiten": {
+  "en": "Work here",
+  "es": "Trabajar aquí"
+ },
+ "Hinweis an den Agenten (optional)": {
+  "en": "Note to the agent (optional)",
+  "es": "Nota para el agente (opcional)"
+ },
+ "Hinweis zum Item": {
+  "en": "Note on the item",
+  "es": "Nota sobre el elemento"
+ },
+ "Hochrechnung aus dem Tempo der erledigten Plan-Schritte": {
+  "en": "Projected from the pace of completed plan steps",
+  "es": "Proyección según el ritmo de los pasos del plan completados"
+ },
+ "Höchstens Items im Review": {
+  "en": "Max items in review",
+  "es": "Máximo de ítems en revisión"
+ },
+ "Höchstens Züge NACHARBEIT": {
+  "en": "Max turns rework",
+  "es": "Máximo de turnos retrabajo"
+ },
+ "Höchstens Züge PLAN": {
+  "en": "Max turns planning",
+  "es": "Máximo de turnos planificación"
+ },
+ "Höchstens Züge UMSETZUNG": {
+  "en": "Max turns implementation",
+  "es": "Máximo de turnos implementación"
+ },
+ "Im Terminal:": {
+  "en": "In a terminal:",
+  "es": "En una terminal:"
+ },
+ "Image (gepinnt)": {
+  "en": "Image (pinned)",
+  "es": "Imagen (fijada)"
+ },
+ "Image geladen": {
+  "en": "Image pulled",
+  "es": "Imagen descargada"
+ },
+ "Images": {
+  "en": "Images",
+  "es": "Imágenes"
+ },
+ "Images werden geladen (einige Minuten)": {
+  "en": "Pulling images (a few minutes)",
+  "es": "Descargando imágenes (unos minutos)"
+ },
+ "Immer erlauben": {
+  "en": "Always allow",
+  "es": "Permitir siempre"
+ },
+ "In Telegram antworten →": {
+  "en": "Reply in Telegram →",
+  "es": "Responder en Telegram →"
+ },
+ "Infrastruktur · Jobs des Hosts selbst": {
+  "en": "Infrastructure · the host’s own jobs",
+  "es": "Infraestructura · trabajos del propio host"
+ },
+ "Installation gestartet – Protokoll unten.": {
+  "en": "Installation started – log below.",
+  "es": "Instalación iniciada; registro abajo."
+ },
+ "Installiert": {
+  "en": "Installed",
+  "es": "Instalada"
+ },
+ "Installierte Version der agentic-dev-machine: {v}": {
+  "en": "Installed version of agentic-dev-machine: {v}",
+  "es": "Versión instalada de agentic-dev-machine: {v}"
+ },
+ "Issues in Linear": {
+  "en": "Issues in Linear",
+  "es": "Issues en Linear"
+ },
+ "Ist-Stand bei allen Hostern abfragen": {
+  "en": "Query the current state at all hosting providers",
+  "es": "Consultar el estado actual en todos los proveedores"
+ },
+ "Jahr": {
+  "en": "Year",
+  "es": "Año"
+ },
+ "Je Projekt (wie /pause im Telegram-Bot des Projekts)": {
+  "en": "Per project (like /pause in the project’s Telegram bot)",
+  "es": "Por proyecto (como /pause en el bot de Telegram del proyecto)"
+ },
+ "Jetzt aktualisieren (läuft sonst automatisch alle paar Sekunden)": {
+  "en": "Refresh now (otherwise refreshes automatically every few seconds)",
+  "es": "Actualizar ahora (si no, se actualiza solo cada pocos segundos)"
+ },
+ "Job beendet": {
+  "en": "Job finished",
+  "es": "Trabajo terminado"
+ },
+ "Job-Logs": {
+  "en": "Job logs",
+  "es": "Registros de trabajos"
+ },
+ "Jobs des Agent-Hosts selbst (Prozess-Lernen, Rückschau, Prüfläufe)": {
+  "en": "The agent host’s own jobs (process learning, retrospective, check runs)",
+  "es": "Trabajos del propio agent host (aprendizaje de procesos, retrospectiva, ejecuciones de prueba)"
+ },
+ "Jobs warten auf einen Platz": {
+  "en": "Jobs waiting for a slot",
+  "es": "Trabajos esperando un hueco"
+ },
+ "Kacheln verschieben, aus- und einblenden": {
+  "en": "Move, hide and show tiles",
+  "es": "Mover, ocultar y mostrar paneles"
+ },
+ "Kanal und Sprache": {
+  "en": "Channel and language",
+  "es": "Canal e idioma"
+ },
+ "Kapazität": {
+  "en": "Capacity",
+  "es": "Capacidad"
+ },
+ "Katalog: Anbieter, Laufzeiten und ihre Angaben": {
+  "en": "Catalog: providers, runtimes and their parameters",
+  "es": "Catálogo: proveedores, entornos de ejecución y sus parámetros"
+ },
+ "Kein Agent aktiv": {
+  "en": "No agent active",
+  "es": "Ningún agente activo"
+ },
+ "Kein Agentic Flow": {
+  "en": "No Agentic Flow",
+  "es": "Sin Agentic Flow"
+ },
+ "Kein Agentic Flow gefunden ({pfad}).": {
+  "en": "No Agentic Flow found ({pfad}).",
+  "es": "No se encontró ningún Agentic Flow ({pfad})."
+ },
+ "Kein Projekt kann lokal starten. Dafür braucht die hosting.yaml einen Abschnitt lokal: mit befehl (siehe Regel 09).": {
+  "en": "No project can start locally. The hosting.yaml needs a lokal: section with befehl (see rule 09).",
+  "es": "Ningún proyecto puede iniciarse en local. El hosting.yaml necesita una sección lokal: con befehl (ver regla 09)."
+ },
+ "Kein Zugang zu Google Cloud: Der Schlüssel des Dienstkontos fehlt. Auf dem Rechner ausführen:": {
+  "en": "No access to Google Cloud: the service account key is missing. Run on the machine:",
+  "es": "Sin acceso a Google Cloud: falta la clave de la cuenta de servicio. Ejecuta en la máquina:"
+ },
+ "Kein gültiges JSON: {fehler}": {
+  "en": "Invalid JSON: {fehler}",
+  "es": "JSON no válido: {fehler}"
+ },
+ "Keine Aktivität": {
+  "en": "No activity",
+  "es": "Sin actividad"
+ },
+ "Keine Kachel ausgeblendet.": {
+  "en": "No tile hidden.",
+  "es": "Ningún panel oculto."
+ },
+ "Keine Logs.": {
+  "en": "No logs.",
+  "es": "Sin registros."
+ },
+ "Keine Ports in der hosting.yaml.": {
+  "en": "No ports in hosting.yaml.",
+  "es": "No hay puertos en hosting.yaml."
+ },
+ "Keine Sessions gefunden.": {
+  "en": "No sessions found.",
+  "es": "No se encontraron sesiones."
+ },
+ "Keine Sitzung angegeben.": {
+  "en": "No session specified.",
+  "es": "No se indicó ninguna sesión."
+ },
+ "Keine Testumgebung in der hosting.yaml (umgebungen.test).": {
+  "en": "No test environment in hosting.yaml (umgebungen.test).",
+  "es": "No hay entorno de pruebas en hosting.yaml (umgebungen.test)."
+ },
+ "Keine offene Version. Nach dem nächsten Merge fragt der Host per Telegram und hier.": {
+  "en": "No pending version. After the next merge the host asks via Telegram and here.",
+  "es": "No hay versión pendiente. Tras el próximo merge, el host pregunta por Telegram y aquí."
+ },
+ "Keine offenen Abhängigkeiten.": {
+  "en": "No open dependencies.",
+  "es": "No hay dependencias abiertas."
+ },
+ "Keine offenen PRs.": {
+  "en": "No open PRs.",
+  "es": "No hay PR abiertas."
+ },
+ "Kennzahlen": {
+  "en": "Key figures",
+  "es": "Indicadores"
+ },
+ "Kennzeichnung (Überschrift für Agent-Texte)": {
+  "en": "Label (heading for agent texts)",
+  "es": "Identificación (encabezado de los textos del agente)"
+ },
+ "Kette, Stages, Ziele, Artefakte, Registry": {
+  "en": "Chain, stages, targets, artifacts, registry",
+  "es": "Cadena, etapas, destinos, artefactos, registro"
+ },
+ "Ketten-Analyse": {
+  "en": "Chain analysis",
+  "es": "Análisis de cadena"
+ },
+ "Knopf an den Bot übergeben…": {
+  "en": "Button sent to the bot…",
+  "es": "Botón enviado al bot…"
+ },
+ "Konfiguration": {
+  "en": "Configuration",
+  "es": "Configuración"
+ },
+ "Konflikt": {
+  "en": "Conflict",
+  "es": "Conflicto"
+ },
+ "Konsole": {
+  "en": "Console",
+  "es": "Consola"
+ },
+ "Kontext wurde komprimiert.": {
+  "en": "Context was compacted.",
+  "es": "Se compactó el contexto."
+ },
+ "Kontingente": {
+  "en": "Quotas",
+  "es": "Cuotas"
+ },
+ "Konto auf Auto": {
+  "en": "Set account to Auto",
+  "es": "Cuenta en Auto"
+ },
+ "Konto für alle Chats. Auto: Abo, im Limit automatisch API-Key. Abo bzw. API: von Hand erzwungen.": {
+  "en": "Account for all chats. Auto: subscription, API key automatically when at the limit. Subscription or API: forced manually.",
+  "es": "Cuenta para todos los chats. Auto: suscripción y, al llegar al límite, clave de API automáticamente. Suscripción o API: forzado manualmente."
+ },
+ "Konto für alle Chats. Auto: Abo, im Limit automatisch der API-Key. Abo bzw. API: von Hand erzwungen.": {
+  "en": "Account for all chats. Auto: subscription, switching to the API key at the limit. Subscription or API: forced by hand.",
+  "es": "Cuenta para todos los chats. Auto: suscripción y, en el límite, la clave de API automáticamente. Suscripción o API: forzada a mano."
+ },
+ "Konto: {konto} · API heute {betrag} $": {
+  "en": "Account: {konto} · API today {betrag} $",
+  "es": "Cuenta: {konto} · API hoy {betrag} $"
+ },
+ "Kosten dieser Sitzung: API {api}, Abo-Gegenwert {abo}": {
+  "en": "Cost of this session: API {api}, subscription equivalent {abo}",
+  "es": "Coste de esta sesión: API {api}, equivalente en suscripción {abo}"
+ },
+ "Kosten je Item": {
+  "en": "Cost per item",
+  "es": "Coste por elemento"
+ },
+ "Lade Einstellungen…": {
+  "en": "Loading settings…",
+  "es": "Cargando ajustes…"
+ },
+ "Lade Rollout…": {
+  "en": "Loading rollout…",
+  "es": "Cargando rollout…"
+ },
+ "Lade Sessions…": {
+  "en": "Loading sessions…",
+  "es": "Cargando sesiones…"
+ },
+ "Lade Telegram…": {
+  "en": "Loading Telegram…",
+  "es": "Cargando Telegram…"
+ },
+ "Lade Zugänge…": {
+  "en": "Loading credentials…",
+  "es": "Cargando credenciales…"
+ },
+ "Lade offene Entscheidungen aus {ziel}…": {
+  "en": "Loading open decisions from {ziel}…",
+  "es": "Cargando decisiones pendientes de {ziel}…"
+ },
+ "Lade zuletzt benutzte Ordner…": {
+  "en": "Loading recently used folders…",
+  "es": "Cargando carpetas usadas recientemente…"
+ },
+ "Lade…": {
+  "en": "Loading…",
+  "es": "Cargando…"
+ },
+ "Laufende Agenten": {
+  "en": "Running agents",
+  "es": "Agentes en ejecución"
+ },
+ "Laufende Jobs laufen zu Ende.": {
+  "en": "Running jobs finish first.",
+  "es": "Los trabajos en curso terminan primero."
+ },
+ "Laufzeit": {
+  "en": "Runtime",
+  "es": "Entorno de ejecución"
+ },
+ "Leer.": {
+  "en": "Empty.",
+  "es": "Vacía."
+ },
+ "Lernen": {
+  "en": "Learning",
+  "es": "Aprendizaje"
+ },
+ "Letzte Aufträge": {
+  "en": "Recent tasks",
+  "es": "Tareas recientes"
+ },
+ "Letzte Wechsel": {
+  "en": "Recent switches",
+  "es": "Últimos cambios"
+ },
+ "Letzter Fehler": {
+  "en": "Last error",
+  "es": "Último error"
+ },
+ "Letzter Fehler: {fehler}": {
+  "en": "Last error: {fehler}",
+  "es": "Último error: {fehler}"
+ },
+ "Linear-API-Key (Agent)": {
+  "en": "Linear API key (agent)",
+  "es": "Clave de API de Linear (agente)"
+ },
+ "Linear-Team (Key)": {
+  "en": "Linear team (key)",
+  "es": "Equipo de Linear (clave)"
+ },
+ "Live: {version}": {
+  "en": "Live: {version}",
+  "es": "En producción: {version}"
+ },
+ "Logo entfernt.": {
+  "en": "Logo removed.",
+  "es": "Logotipo eliminado."
+ },
+ "Logo gespeichert.": {
+  "en": "Logo saved.",
+  "es": "Logotipo guardado."
+ },
+ "Logo hochladen": {
+  "en": "Upload logo",
+  "es": "Subir logotipo"
+ },
+ "Logo zu groß (höchstens 400 KB)": {
+  "en": "Logo too large (max. 400 KB)",
+  "es": "Logotipo demasiado grande (máx. 400 KB)"
+ },
+ "Läufe je Phase und Item": {
+  "en": "Runs per phase and item",
+  "es": "Ejecuciones por fase e ítem"
+ },
+ "Läuft auf": {
+  "en": "Running on",
+  "es": "Se ejecuta en"
+ },
+ "Läuft im Abo": {
+  "en": "Running on the subscription",
+  "es": "Se ejecuta con la suscripción"
+ },
+ "Läuft im Hintergrund (projekt-einrichten ohne Rückfragen); legt die Projektdatei im Modus „Beobachtung“ an. Mehrfach ausführbar.": {
+  "en": "Runs in the background (projekt-einrichten without prompts); creates the project file in “Observe” mode. Safe to run repeatedly.",
+  "es": "Se ejecuta en segundo plano (projekt-einrichten sin preguntas); crea el archivo del proyecto en modo «Observación». Se puede repetir."
+ },
+ "Läuft über das Abo. Im Abo-Limit wechselt der Chat automatisch auf den API-Key (Opus) und wiederholt die letzte Eingabe. Abo bzw. API lassen sich oben von Hand erzwingen.": {
+  "en": "Runs on the subscription. At the subscription limit the chat switches to the API key (Opus) automatically and repeats the last input. You can force subscription or API manually above.",
+  "es": "Funciona con la suscripción. Al llegar al límite, el chat cambia automáticamente a la clave de API (Opus) y repite la última entrada. Arriba puedes forzar suscripción o API manualmente."
+ },
+ "Löschen": {
+  "en": "Delete",
+  "es": "Eliminar"
+ },
+ "Maschine": {
+  "en": "Machine",
+  "es": "Máquina"
+ },
+ "Maschinen-Repo: Updates holen, Prozess-PRs": {
+  "en": "Machine repo: fetch updates, process PRs",
+  "es": "Repo de la máquina: obtener actualizaciones, PRs de proceso"
+ },
+ "Meldung bei jedem Job-Start": {
+  "en": "Notify on every job start",
+  "es": "Aviso en cada inicio de trabajo"
+ },
+ "Meldungen, Rückfragen, Updates": {
+  "en": "Notifications, questions, updates",
+  "es": "Avisos, preguntas, actualizaciones"
+ },
+ "Merge-Konflikt mit main": {
+  "en": "Merge conflict with main",
+  "es": "Conflicto de merge con main"
+ },
+ "Modell": {
+  "en": "Model",
+  "es": "Modelo"
+ },
+ "Modell Koordinator": {
+  "en": "Coordinator model",
+  "es": "Modelo del coordinador"
+ },
+ "Modell der Kette": {
+  "en": "Chain model",
+  "es": "Modelo de la cadena"
+ },
+ "Modell {modell}": {
+  "en": "Model {modell}",
+  "es": "Modelo {modell}"
+ },
+ "Modelle & Kosten": {
+  "en": "Models & costs",
+  "es": "Modelos y costes"
+ },
+ "Modus": {
+  "en": "Mode",
+  "es": "Modo"
+ },
+ "Modus „Live“: der Agent arbeitet Items ab. „Beobachtung“: er liest nur. Ein neuer Bot: in Telegram @BotFather → /newbot, Token hier hinterlegen, danach dem Bot /start schicken.": {
+  "en": "“Live” mode: the agent works on items. “Observe”: it only reads. New bot: in Telegram @BotFather → /newbot, add the token here, then send /start to the bot.",
+  "es": "Modo «Live»: el agente trabaja los ítems. «Observación»: solo lee. Bot nuevo: en Telegram @BotFather → /newbot, añade aquí el token y luego envía /start al bot."
+ },
+ "Monat": {
+  "en": "Month",
+  "es": "Mes"
+ },
+ "Monat: {betrag} über den API-Key (nur Chat). Tagesbudget, gilt nur für den Chat.": {
+  "en": "Month: {betrag} via the API key (chat only). Daily budget, applies to the chat only.",
+  "es": "Mes: {betrag} con la clave de API (solo chat). Presupuesto diario, solo para el chat."
+ },
+ "Nacharbeit": {
+  "en": "Rework",
+  "es": "Retrabajo"
+ },
+ "Nachfragen": {
+  "en": "Ask first",
+  "es": "Preguntar antes"
+ },
+ "Nachricht an Claude … (Enter senden · Umschalt+Enter neue Zeile · / Befehle · @ Dateien · Bild einfügen)": {
+  "en": "Message to Claude … (Enter to send · Shift+Enter new line · / commands · @ files · paste image)",
+  "es": "Mensaje para Claude … (Intro para enviar · Mayús+Intro nueva línea · / comandos · @ archivos · pegar imagen)"
+ },
+ "Nachricht an den Bot … (Enter senden, Umschalt+Enter neue Zeile)": {
+  "en": "Message to the bot … (Enter to send, Shift+Enter for a new line)",
+  "es": "Mensaje al bot … (Intro para enviar, Mayús+Intro para nueva línea)"
+ },
+ "Name": {
+  "en": "Name",
+  "es": "Nombre"
+ },
+ "Name für den Verlauf": {
+  "en": "Name for the history",
+  "es": "Nombre para el historial"
+ },
+ "Neu anmelden": {
+  "en": "Log in again",
+  "es": "Volver a iniciar sesión"
+ },
+ "Neu starten": {
+  "en": "Restart",
+  "es": "Reiniciar"
+ },
+ "Neue Sitzung": {
+  "en": "New session",
+  "es": "Nueva sesión"
+ },
+ "Neue Sitzung. Schreib Claude, was zu tun ist.": {
+  "en": "New session. Tell Claude what to do.",
+  "es": "Nueva sesión. Dile a Claude qué hacer."
+ },
+ "Neue Version aus main bauen": {
+  "en": "Build a new version from main",
+  "es": "Compilar una versión nueva desde main"
+ },
+ "Neue Version {v}: Installieren über den Knopf in Telegram": {
+  "en": "New version {v}: install via the button in Telegram",
+  "es": "Nueva versión {v}: instálala con el botón en Telegram"
+ },
+ "Neuer Chat": {
+  "en": "New chat",
+  "es": "Nuevo chat"
+ },
+ "Neuer Chat …": {
+  "en": "New chat …",
+  "es": "Nuevo chat …"
+ },
+ "Neuer Chat: Arbeitsordner": {
+  "en": "New chat: working folder",
+  "es": "Nuevo chat: carpeta de trabajo"
+ },
+ "Neuer Chat: {fehler}": {
+  "en": "New chat: {fehler}",
+  "es": "Nuevo chat: {fehler}"
+ },
+ "Neuer Claude-Chat: Arbeitsordner": {
+  "en": "New Claude chat: working folder",
+  "es": "Nuevo chat de Claude: carpeta de trabajo"
+ },
+ "Neueste": {
+  "en": "Latest",
+  "es": "Última"
+ },
+ "Neueste folgen": {
+  "en": "Follow newest",
+  "es": "Seguir la más reciente"
+ },
+ "Nicht gesendet: {fehler}": {
+  "en": "Not sent: {fehler}",
+  "es": "No enviado: {fehler}"
+ },
+ "Nichts geändert.": {
+  "en": "Nothing changed.",
+  "es": "Nada cambiado."
+ },
+ "Nichts wartet auf dich.": {
+  "en": "Nothing is waiting for you.",
+  "es": "Nada te está esperando."
+ },
+ "Nie – bei Limit warten": {
+  "en": "Never – wait at the limit",
+  "es": "Nunca: esperar en el límite"
+ },
+ "Noch kein Board-Stand.": {
+  "en": "No board data yet.",
+  "es": "Aún no hay datos del tablero."
+ },
+ "Noch kein Chat offen.": {
+  "en": "No chat open yet.",
+  "es": "Todavía no hay ningún chat abierto."
+ },
+ "Noch kein Einsatz – kein Ticket hängt fest.": {
+  "en": "Not needed yet – no ticket is stuck.",
+  "es": "Sin intervenciones aún: ningún ticket está atascado."
+ },
+ "Noch kein Projekt verbunden – Einstellungen → Projekte & Repos.": {
+  "en": "No project connected yet – Settings → Projects & repos.",
+  "es": "Aún no hay ningún proyecto conectado: Ajustes → Proyectos y repos."
+ },
+ "Noch kein Projekt verbunden.": {
+  "en": "No project connected yet.",
+  "es": "Aún no hay ningún proyecto conectado."
+ },
+ "Noch kein Telegram-Verlauf. Er wird ab dem Ausrollen mitgeschrieben.": {
+  "en": "No Telegram history yet. It is recorded from rollout onwards.",
+  "es": "Aún no hay historial de Telegram. Se registra a partir del despliegue."
+ },
+ "Noch keine Aufträge.": {
+  "en": "No jobs yet.",
+  "es": "Aún no hay trabajos."
+ },
+ "Noch keine Nachrichten in diesem Chat.": {
+  "en": "No messages in this chat yet.",
+  "es": "Aún no hay mensajes en este chat."
+ },
+ "Noch keine Rechner-Regeln.": {
+  "en": "No machine rules yet.",
+  "es": "Aún no hay reglas de la máquina."
+ },
+ "Noch keine Rollout-Einrichtung gewählt.": {
+  "en": "No rollout setup selected yet.",
+  "es": "Aún no has seleccionado ninguna configuración de rollout."
+ },
+ "Noch keine Rollout-Einrichtung.": {
+  "en": "No rollout setup yet.",
+  "es": "Aún no hay configuración de rollout."
+ },
+ "Noch keine Verbrauchsdaten.": {
+  "en": "No usage data yet.",
+  "es": "Aún no hay datos de consumo."
+ },
+ "Noch keine Version gebaut.": {
+  "en": "No version built yet.",
+  "es": "Aún no se ha compilado ninguna versión."
+ },
+ "Noch keine Version gebaut. „📦 Neue Version bauen“ baut den Stand von main.": {
+  "en": "No version built yet. “📦 Build new version” builds the current state of main.",
+  "es": "Aún no se ha compilado ninguna versión. «📦 Compilar versión nueva» compila el estado actual de main."
+ },
+ "Noch keine Ziele – unter „Einrichtung“ oder mit dem Guide hinzufügen.": {
+  "en": "No targets yet – add them under “Setup” or with the guide.",
+  "es": "Aún no hay destinos: añádelos en «Configuración» o con la guía."
+ },
+ "Noch keine Zugänge hinterlegt.": {
+  "en": "No credentials stored yet.",
+  "es": "Aún no hay credenciales guardadas."
+ },
+ "Noch keine gemergten Items mit Planung im Journal.": {
+  "en": "No merged items with planning in the journal yet.",
+  "es": "Aún no hay elementos fusionados con planificación en el registro."
+ },
+ "Noch keine Änderungen.": {
+  "en": "No changes yet.",
+  "es": "Aún no hay cambios."
+ },
+ "Noch nichts passiert.": {
+  "en": "Nothing has happened yet.",
+  "es": "Aún no ha pasado nada."
+ },
+ "Nur beim 5-Stunden-Limit": {
+  "en": "Only at the 5-hour limit",
+  "es": "Solo en el límite de 5 horas"
+ },
+ "Nur beim Wochenlimit": {
+  "en": "Only at the weekly limit",
+  "es": "Solo en el límite semanal"
+ },
+ "Nur dieses Ziel": {
+  "en": "Only this target",
+  "es": "Solo este destino"
+ },
+ "Nur mitlesen (alte Ansicht) →": {
+  "en": "Read only (old view) →",
+  "es": "Solo lectura (vista antigua) →"
+ },
+ "Offene Chats": {
+  "en": "Open chats",
+  "es": "Chats abiertos"
+ },
+ "Offene PRs": {
+  "en": "Open PRs",
+  "es": "PR abiertas"
+ },
+ "Ohne Rückfrage": {
+  "en": "No prompts",
+  "es": "Sin preguntar"
+ },
+ "Opus-Nacharbeiten je eskaliertem Item": {
+  "en": "Opus rework runs per escalated item",
+  "es": "Retrabajos con Opus por ítem escalado"
+ },
+ "Ordner, z. B. /home/agent/work": {
+  "en": "Folder, e.g. /home/agent/work",
+  "es": "Carpeta, p. ej. /home/agent/work"
+ },
+ "PNG, JPG, WebP oder SVG, höchstens 400 KB. Bleibt bei Updates erhalten.": {
+  "en": "PNG, JPG, WebP or SVG, max. 400 KB. Kept across updates.",
+  "es": "PNG, JPG, WebP o SVG, máx. 400 KB. Se conserva en las actualizaciones."
+ },
+ "PR {id} in {ziel} öffnen": {
+  "en": "Open PR {id} in {ziel}",
+  "es": "Abrir PR {id} en {ziel}"
+ },
+ "Pause übergeben.": {
+  "en": "Pause requested.",
+  "es": "Pausa solicitada."
+ },
+ "Pausieren": {
+  "en": "Pause",
+  "es": "Pausar"
+ },
+ "Pflicht, wenn der Agent unter dem Konto eines Menschen arbeitet": {
+  "en": "Required if the agent works under a human's account",
+  "es": "Obligatorio si el agente trabaja con la cuenta de una persona"
+ },
+ "Plan zur Freigabe": {
+  "en": "Plan for approval",
+  "es": "Plan para aprobar"
+ },
+ "Plan-Prüfung": {
+  "en": "Plan check",
+  "es": "Revisión del plan"
+ },
+ "Planung": {
+  "en": "Planning",
+  "es": "Planificación"
+ },
+ "Produkt-Repos, Pull Requests": {
+  "en": "Product repos, pull requests",
+  "es": "Repos de producto, pull requests"
+ },
+ "Projekt": {
+  "en": "Project",
+  "es": "Proyecto"
+ },
+ "Projekt (Name hier)": {
+  "en": "Project (name here)",
+  "es": "Proyecto (nombre aquí)"
+ },
+ "Projekt lokal starten, Konsole und Umgebungsvariablen": {
+  "en": "Start projects locally, console and environment variables",
+  "es": "Iniciar proyectos en local, consola y variables de entorno"
+ },
+ "Projekt verbinden": {
+  "en": "Connect project",
+  "es": "Conectar proyecto"
+ },
+ "Projekt {n} verbinden": {
+  "en": "Connect project {n}",
+  "es": "Conectar proyecto {n}"
+ },
+ "Projekt {projekt} ist pausiert": {
+  "en": "Project {projekt} is paused",
+  "es": "El proyecto {projekt} está en pausa"
+ },
+ "Projekte": {
+  "en": "Projects",
+  "es": "Proyectos"
+ },
+ "Projekte & Repos": {
+  "en": "Projects & repos",
+  "es": "Proyectos y repos"
+ },
+ "Projekte einrichten": {
+  "en": "Set up projects",
+  "es": "Configurar proyectos"
+ },
+ "Projektname": {
+  "en": "Project name",
+  "es": "Nombre del proyecto"
+ },
+ "Projektname fehlt": {
+  "en": "Project name missing",
+  "es": "Falta el nombre del proyecto"
+ },
+ "Protokoll (Zugangsdaten maskiert):": {
+  "en": "Log (credentials masked):",
+  "es": "Registro (credenciales ocultas):"
+ },
+ "Protokoll:": {
+  "en": "Log:",
+  "es": "Registro:"
+ },
+ "Prüfe Zugänge online…": {
+  "en": "Checking credentials online…",
+  "es": "Comprobando credenciales en línea…"
+ },
+ "Prüfen": {
+  "en": "Check",
+  "es": "Comprobar"
+ },
+ "Prüfen & speichern": {
+  "en": "Verify & save",
+  "es": "Verificar y guardar"
+ },
+ "Prüfskript des Repos": {
+  "en": "Repo check script",
+  "es": "Script de comprobación del repo"
+ },
+ "Prüfung": {
+  "en": "Check",
+  "es": "Comprobación"
+ },
+ "Prüfung gestartet": {
+  "en": "check started",
+  "es": "comprobación iniciada"
+ },
+ "Prüfung läuft": {
+  "en": "Check running",
+  "es": "Comprobación en curso"
+ },
+ "Rechner": {
+  "en": "Machine",
+  "es": "Máquina"
+ },
+ "Rechner-Konfiguration fehlt ({pfad}). Zuerst im Terminal:": {
+  "en": "Machine configuration missing ({pfad}). First, in a terminal:",
+  "es": "Falta la configuración de la máquina ({pfad}). Primero, en una terminal:"
+ },
+ "Rechner-Regeln": {
+  "en": "Machine rules",
+  "es": "Reglas de la máquina"
+ },
+ "Rechte": {
+  "en": "Permissions",
+  "es": "Permisos"
+ },
+ "Regel für {stage}: {regel}": {
+  "en": "Rule for {stage}: {regel}",
+  "es": "Regla para {stage}: {regel}"
+ },
+ "Registry": {
+  "en": "Registry",
+  "es": "Registro"
+ },
+ "Reihenfolge: Abo → Extra-Credits → API-Key. Abhilfe: Tagesbudget erhöhen (Kachel API-Fallback) oder Extra-Credits aufladen. Der Flow macht automatisch weiter, sobald wieder Budget da ist.": {
+  "en": "Order: subscription → extra credits → API key. Fix: raise the daily budget (API fallback tile) or top up extra credits. The flow resumes automatically as soon as budget is available again.",
+  "es": "Orden: suscripción → créditos extra → clave API. Solución: sube el presupuesto diario (panel Respaldo por API) o recarga créditos extra. El flujo continúa automáticamente en cuanto vuelva a haber presupuesto."
+ },
+ "Repo (leer = wie Projekt)": {
+  "en": "Repo (empty = same as project)",
+  "es": "Repo (vacío = igual que el proyecto)"
+ },
+ "Repository öffnen": {
+  "en": "Open repository",
+  "es": "Abrir repositorio"
+ },
+ "Review": {
+  "en": "Review",
+  "es": "Revisión"
+ },
+ "Review Runde 1": {
+  "en": "Review round 1",
+  "es": "Revisión ronda 1"
+ },
+ "Review-Befunde": {
+  "en": "Review findings",
+  "es": "Hallazgos de revisión"
+ },
+ "Review-Modell bei Codex-Umsetzung": {
+  "en": "Review model for Codex implementation",
+  "es": "Modelo de revisión para implementaciones de Codex"
+ },
+ "Review-Runden": {
+  "en": "Review rounds",
+  "es": "Rondas de revisión"
+ },
+ "Rollout nicht erreichbar": {
+  "en": "Rollout not reachable",
+  "es": "Rollout no disponible"
+ },
+ "Rollout · Stand {zeit}": {
+  "en": "Rollout · as of {zeit}",
+  "es": "Rollout · estado a las {zeit}"
+ },
+ "Runden": {
+  "en": "Rounds",
+  "es": "Rondas"
+ },
+ "Runden laufen über den API-Key.": {
+  "en": "turns run via the API key.",
+  "es": "las rondas usan la clave de API."
+ },
+ "Rückfrage zusätzlich per Telegram gemeldet.": {
+  "en": "Question also sent via Telegram.",
+  "es": "Pregunta enviada también por Telegram."
+ },
+ "Rückgängig": {
+  "en": "Undo",
+  "es": "Deshacer"
+ },
+ "Rückgängig gemacht (Commit {commit}) – wird eingespielt.": {
+  "en": "Undone (commit {commit}) – being applied.",
+  "es": "Deshecho (commit {commit}); se está aplicando."
+ },
+ "Rückschau": {
+  "en": "Retrospective",
+  "es": "Retrospectiva"
+ },
+ "Schließen": {
+  "en": "Close",
+  "es": "Cerrar"
+ },
+ "Schließen (Esc)": {
+  "en": "Close (Esc)",
+  "es": "Cerrar (Esc)"
+ },
+ "Schritt {schritt} von {von}": {
+  "en": "Step {schritt} of {von}",
+  "es": "Paso {schritt} de {von}"
+ },
+ "Schritt {schritt}/{von}": {
+  "en": "Step {schritt}/{von}",
+  "es": "Paso {schritt}/{von}"
+ },
+ "Schätzung aus früheren Läufen derselben Phase und desselben Modells": {
+  "en": "Estimate from earlier runs of the same phase and model",
+  "es": "Estimación a partir de ejecuciones anteriores de la misma fase y el mismo modelo"
+ },
+ "Screens aus Figma lesen (Plan, Umsetzung, Review) – nur Lesen": {
+  "en": "Read screens from Figma (plan, implementation, review) – read-only",
+  "es": "Leer pantallas de Figma (plan, implementación, revisión) – solo lectura"
+ },
+ "Senden": {
+  "en": "Send",
+  "es": "Enviar"
+ },
+ "Senden & weiter →": {
+  "en": "Send & next →",
+  "es": "Enviar y seguir →"
+ },
+ "Senden fehlgeschlagen": {
+  "en": "Sending failed",
+  "es": "Error al enviar"
+ },
+ "Senden fehlgeschlagen: {fehler}": {
+  "en": "Sending failed: {fehler}",
+  "es": "Error al enviar: {fehler}"
+ },
+ "Server nicht erreichbar": {
+  "en": "Server unreachable",
+  "es": "Servidor no disponible"
+ },
+ "Siehe Bild.": {
+  "en": "See image.",
+  "es": "Mira la imagen."
+ },
+ "Sind mehr Items im Review, startet keine neue Umsetzung": {
+  "en": "With more items in review, no new implementation starts",
+  "es": "Si hay más ítems en revisión, no empieza ninguna implementación nueva"
+ },
+ "Sitzung": {
+  "en": "Session",
+  "es": "Sesión"
+ },
+ "So viel hätten die Abo-Läufe über die API gekostet": {
+  "en": "What the subscription runs would have cost via the API",
+  "es": "Lo que habrían costado las ejecuciones con suscripción a través de la API"
+ },
+ "Soll": {
+  "en": "Target version",
+  "es": "Versión objetivo"
+ },
+ "Soll {version}": {
+  "en": "Target {version}",
+  "es": "Objetivo {version}"
+ },
+ "Speichern": {
+  "en": "Save",
+  "es": "Guardar"
+ },
+ "Speichern legt einen Commit in der Rechner-Konfiguration an (rückgängig machbar unter „Verlauf“).": {
+  "en": "Saving creates a commit in the machine configuration (can be undone under “History”).",
+  "es": "Guardar crea un commit en la configuración de la máquina (se puede deshacer en «Historial»)."
+ },
+ "Stage": {
+  "en": "Stage",
+  "es": "Etapa"
+ },
+ "Stand": {
+  "en": "State",
+  "es": "Estado"
+ },
+ "Stand nicht lesbar": {
+  "en": "Status unreadable",
+  "es": "Estado no legible"
+ },
+ "Stand {zeit}": {
+  "en": "as of {zeit}",
+  "es": "a las {zeit}"
+ },
+ "Standard": {
+  "en": "Default",
+  "es": "Predeterminado"
+ },
+ "Start": {
+  "en": "Start",
+  "es": "Inicio"
+ },
+ "Starten": {
+  "en": "Start",
+  "es": "Iniciar"
+ },
+ "Status wird abgefragt": {
+  "en": "Querying status",
+  "es": "Consultando el estado"
+ },
+ "Status: {status}": {
+  "en": "Status: {status}",
+  "es": "Estado: {status}"
+ },
+ "Std.": {
+  "en": "h",
+  "es": "h"
+ },
+ "Steuerung": {
+  "en": "Control",
+  "es": "Control"
+ },
+ "Steuerung fehlgeschlagen: {fehler}": {
+  "en": "Control failed: {fehler}",
+  "es": "Error de control: {fehler}"
+ },
+ "Stillstand": {
+  "en": "Standstill",
+  "es": "Parada"
+ },
+ "Stillstand – kein Budget": {
+  "en": "Standstill – no budget",
+  "es": "Parada: sin presupuesto"
+ },
+ "Stoppen": {
+  "en": "Stop",
+  "es": "Detener"
+ },
+ "Stoppen (Esc)": {
+  "en": "Stop (Esc)",
+  "es": "Detener (Esc)"
+ },
+ "Suchen …": {
+  "en": "Search …",
+  "es": "Buscar …"
+ },
+ "Summ!": {
+  "en": "Buzz!",
+  "es": "¡Bzzz!"
+ },
+ "Tagesbudget": {
+  "en": "Daily budget",
+  "es": "Presupuesto diario"
+ },
+ "Tageszusammenfassung um (Uhr)": {
+  "en": "Daily summary at (hour)",
+  "es": "Resumen diario a las (hora)"
+ },
+ "Team in Linear öffnen": {
+  "en": "Open team in Linear",
+  "es": "Abrir equipo en Linear"
+ },
+ "Team · GitHub-Repo": {
+  "en": "Team · GitHub repo",
+  "es": "Equipo · repo de GitHub"
+ },
+ "Telegram-Bot": {
+  "en": "Telegram bot",
+  "es": "Bot de Telegram"
+ },
+ "Telegram-Bot der Maschine": {
+  "en": "Machine Telegram bot",
+  "es": "Bot de Telegram de la máquina"
+ },
+ "Telegram-Bot {n}": {
+  "en": "Telegram bot {n}",
+  "es": "Bot de Telegram {n}"
+ },
+ "Telegram-Chat-IDs": {
+  "en": "Telegram chat IDs",
+  "es": "IDs de chat de Telegram"
+ },
+ "Testumgebung": {
+  "en": "Test environment",
+  "es": "Entorno de pruebas"
+ },
+ "Testumgebung beenden": {
+  "en": "Stop test environment",
+  "es": "Detener entorno de pruebas"
+ },
+ "Testumgebung starten": {
+  "en": "Start test environment",
+  "es": "Iniciar entorno de pruebas"
+ },
+ "Testumgebung wird beendet…": {
+  "en": "Stopping test environment…",
+  "es": "Deteniendo el entorno de pruebas…"
+ },
+ "Testumgebung: aus. Start bei einer offenen Version.": {
+  "en": "Test environment: off. Start it from a pending version.",
+  "es": "Entorno de pruebas: apagado. Inícialo desde una versión pendiente."
+ },
+ "Ticket-Lotse": {
+  "en": "Ticket pilot",
+  "es": "Piloto de tickets"
+ },
+ "Titel": {
+  "en": "Title",
+  "es": "Título"
+ },
+ "Token da": {
+  "en": "Token set",
+  "es": "Token presente"
+ },
+ "Token von @BotFather": {
+  "en": "Token from @BotFather",
+  "es": "Token de @BotFather"
+ },
+ "Typ": {
+  "en": "Type",
+  "es": "Tipo"
+ },
+ "Typen für Codex": {
+  "en": "Types for Codex",
+  "es": "Tipos para Codex"
+ },
+ "Umgebungsvariablen": {
+  "en": "Environment variables",
+  "es": "Variables de entorno"
+ },
+ "Umsetzung": {
+  "en": "Implementation",
+  "es": "Implementación"
+ },
+ "Umsetzungen je Repo gleichzeitig": {
+  "en": "Concurrent implementations per repo",
+  "es": "Implementaciones simultáneas por repo"
+ },
+ "Update {v} fehlgeschlagen: {fehler}": {
+  "en": "Update {v} failed: {fehler}",
+  "es": "La actualización {v} falló: {fehler}"
+ },
+ "Update-Kanal": {
+  "en": "Update channel",
+  "es": "Canal de actualización"
+ },
+ "Verbinde mit dem Chat-Host…": {
+  "en": "Connecting to the chat host…",
+  "es": "Conectando con el host de chat…"
+ },
+ "Verbinde…": {
+  "en": "Connecting…",
+  "es": "Conectando…"
+ },
+ "Verbindung unterbrochen – versuche erneut…": {
+  "en": "Connection lost – retrying…",
+  "es": "Conexión interrumpida; reintentando…"
+ },
+ "Verlauf": {
+  "en": "History",
+  "es": "Historial"
+ },
+ "Version": {
+  "en": "Version",
+  "es": "Versión"
+ },
+ "Version und Update": {
+  "en": "Version and update",
+  "es": "Versión y actualización"
+ },
+ "Version {n} installieren": {
+  "en": "Install version {n}",
+  "es": "Instalar versión {n}"
+ },
+ "Versionen": {
+  "en": "Versions",
+  "es": "Versiones"
+ },
+ "Vollständiger Stillstand – kein Budget mehr.": {
+  "en": "Complete standstill – no budget left.",
+  "es": "Parada total: no queda presupuesto."
+ },
+ "Vor der Installation laufen die Tests der neuen Version; geht danach etwas schief, kehrt die Maschine zurück.": {
+  "en": "The new version's tests run before installation; if something goes wrong afterwards, the machine rolls back.",
+  "es": "Antes de instalar se ejecutan las pruebas de la nueva versión; si algo falla después, la máquina vuelve atrás."
+ },
+ "Vorlage anpassen und speichern – oder im Chat: „Lass uns den Rollout einrichten für Projekt …“.": {
+  "en": "Adjust the template and save – or in the chat: “Let's set up the rollout for project …”.",
+  "es": "Ajusta la plantilla y guarda, o en el chat: «Configuremos el rollout del proyecto …»."
+ },
+ "Vorlage: {wert}": {
+  "en": "Template: {wert}",
+  "es": "Plantilla: {wert}"
+ },
+ "Vorschau": {
+  "en": "Preview",
+  "es": "Vista previa"
+ },
+ "Vorschau läuft – Ergebnis unter „Aufträge“": {
+  "en": "Preview running – result under “Jobs”",
+  "es": "Vista previa en curso: resultado en «Trabajos»"
+ },
+ "Wann Extra-Credits einspringen und das Tagesbudget des API-Rückfalls stellst du im Tab „Agentic Flow“ ein (Kachel Kosten bzw. Abo-Verbrauch) – dort wirken sie sofort.": {
+  "en": "When extra credits kick in and the daily budget of the API fallback are set in the “Agentic Flow” tab (Costs or Subscription usage tile) – they take effect there immediately.",
+  "es": "Cuándo entran los créditos extra y el presupuesto diario del respaldo por API se ajustan en la pestaña «Agentic Flow» (panel Costes o Uso de la suscripción); allí se aplican al instante."
+ },
+ "Wann wird diese Stage ausgerollt?": {
+  "en": "When is this stage rolled out?",
+  "es": "¿Cuándo se despliega esta etapa?"
+ },
+ "Warnschwellen Abo-Verbrauch (%)": {
+  "en": "Subscription usage warning thresholds (%)",
+  "es": "Umbrales de aviso de uso de la suscripción (%)"
+ },
+ "Warteschlange": {
+  "en": "Queue",
+  "es": "Cola"
+ },
+ "Wartet auf dich: {text}": {
+  "en": "Waiting for you: {text}",
+  "es": "Te espera: {text}"
+ },
+ "Warum: {grund}": {
+  "en": "Why: {grund}",
+  "es": "Por qué: {grund}"
+ },
+ "Was": {
+  "en": "What",
+  "es": "Qué"
+ },
+ "Weitere Variable (NAME)": {
+  "en": "Additional variable (NAME)",
+  "es": "Variable adicional (NOMBRE)"
+ },
+ "Welle": {
+  "en": "Wave",
+  "es": "Ola"
+ },
+ "Wer": {
+  "en": "Who",
+  "es": "Quién"
+ },
+ "Werkzeuge": {
+  "en": "Tools",
+  "es": "Herramientas"
+ },
+ "Wert": {
+  "en": "Value",
+  "es": "Valor"
+ },
+ "Wert löschen": {
+  "en": "Delete value",
+  "es": "Eliminar valor"
+ },
+ "Werte gehen verschlüsselt an den Host (nur der Benutzer agent kann sie lesen) und werden nirgends angezeigt.": {
+  "en": "Values are sent encrypted to the host (only the user agent can read them) and are never displayed.",
+  "es": "Los valores se envían cifrados al host (solo el usuario agent puede leerlos) y nunca se muestran."
+ },
+ "Werte werden nie angezeigt. Ein neuer Wert wird erst geprüft (GitHub, ADO, Linear, Telegram) und nur gespeichert, wenn er gilt.": {
+  "en": "Values are never shown. A new value is verified first (GitHub, ADO, Linear, Telegram) and saved only if it is valid.",
+  "es": "Los valores nunca se muestran. Un valor nuevo se verifica primero (GitHub, ADO, Linear, Telegram) y solo se guarda si es válido."
+ },
+ "Werte werden nur beim Agenten gespeichert (Rechte 600) und nie wieder angezeigt. Vor dem Start schreibt der Host sie in die Env-Datei des Projekts.": {
+  "en": "Values are stored only for the agent (permissions 600) and never shown again. Before starting, the host writes them to the project's env file.",
+  "es": "Los valores solo se guardan para el agente (permisos 600) y nunca se vuelven a mostrar. Antes de iniciar, el host los escribe en el archivo env del proyecto."
+ },
+ "Wie /pause, /weiter, /stopp und /rueckschau in Telegram. Pause lässt laufende Jobs zu Ende laufen, Stopp bricht sie ab.": {
+  "en": "Like /pause, /weiter, /stopp and /rueckschau in Telegram. Pause lets running jobs finish, Stop aborts them.",
+  "es": "Como /pause, /weiter, /stopp y /rueckschau en Telegram. Pausar deja terminar los trabajos en curso; Detener los cancela."
+ },
+ "Wird aktualisiert…": {
+  "en": "Refreshing…",
+  "es": "Actualizando…"
+ },
+ "Wirklich? Nochmal klicken": {
+  "en": "Sure? Click again",
+  "es": "¿Seguro? Haz clic otra vez"
+ },
+ "Wofür dürfen die Extra-Credits einspringen, wenn das Abo im Limit ist?": {
+  "en": "What may the extra credits cover when the subscription is at its limit?",
+  "es": "¿Qué pueden cubrir los créditos extra cuando la suscripción está en el límite?"
+ },
+ "Zeit": {
+  "en": "Time",
+  "es": "Hora"
+ },
+ "Zeit seit Start im Verhältnis zur geschätzten Dauer": {
+  "en": "Time since start relative to the estimated duration",
+  "es": "Tiempo desde el inicio en relación con la duración estimada"
+ },
+ "Zeitlimit CI (Minuten)": {
+  "en": "Time limit CI (minutes)",
+  "es": "Tiempo límite CI (minutos)"
+ },
+ "Zeitlimit NACHARBEIT (Minuten)": {
+  "en": "Time limit rework (minutes)",
+  "es": "Tiempo límite retrabajo (minutos)"
+ },
+ "Zeitlimit PLAN (Minuten)": {
+  "en": "Time limit planning (minutes)",
+  "es": "Tiempo límite planificación (minutos)"
+ },
+ "Zeitlimit REVIEW (Minuten)": {
+  "en": "Time limit review (minutes)",
+  "es": "Tiempo límite revisión (minutos)"
+ },
+ "Zeitlimit UMSETZUNG (Minuten)": {
+  "en": "Time limit implementation (minutes)",
+  "es": "Tiempo límite implementación (minutos)"
+ },
+ "Zeitüberschreitung": {
+  "en": "Timeout",
+  "es": "Tiempo de espera agotado"
+ },
+ "Ziehe Kacheln an eine neue Stelle · ✕ blendet aus": {
+  "en": "Drag tiles to a new position · ✕ hides",
+  "es": "Arrastra los paneles a otra posición · ✕ oculta"
+ },
+ "Zugang": {
+  "en": "Credential",
+  "es": "Credencial"
+ },
+ "Zugang gelöscht": {
+  "en": "Credential deleted",
+  "es": "Credencial eliminada"
+ },
+ "Zugang hinterlegen": {
+  "en": "Store credential",
+  "es": "Guardar credencial"
+ },
+ "Zugang „{name}“ hinterlegt – wird jetzt geprüft": {
+  "en": "Credential “{name}” stored – checking now",
+  "es": "Credencial «{name}» guardada: comprobando ahora"
+ },
+ "Zugänge": {
+  "en": "Credentials",
+  "es": "Credenciales"
+ },
+ "Zuletzt geändert {zeit} von {wer}. Felder und Laufzeiten: siehe Katalog unten. Einfacher geht es mit dem Guide im Chat („Füg für {projekt} ein Ziel in staging hinzu“).": {
+  "en": "Last changed {zeit} by {wer}. Fields and runtimes: see the catalog below. Easier with the guide in the chat (“Add a target in staging for {projekt}”).",
+  "es": "Último cambio {zeit} por {wer}. Campos y entornos de ejecución: consulta el catálogo abajo. Es más fácil con la guía en el chat («Añade un destino en staging para {projekt}»)."
+ },
+ "Zuletzt in Claude Code – im Chat fortsetzen": {
+  "en": "Recent in Claude Code – resume in chat",
+  "es": "Recientes en Claude Code: continuar en el chat"
+ },
+ "Zuletzt passiert": {
+  "en": "Recent activity",
+  "es": "Actividad reciente"
+ },
+ "Zurückrollen ist beauftragt": {
+  "en": "Rollback requested",
+  "es": "Reversión solicitada"
+ },
+ "abgebrochen": {
+  "en": "cancelled",
+  "es": "cancelado"
+ },
+ "alle Projekte": {
+  "en": "all projects",
+  "es": "todos los proyectos"
+ },
+ "alle im Abo": {
+  "en": "all on subscription",
+  "es": "todos con suscripción"
+ },
+ "an": {
+  "en": "on",
+  "es": "activado"
+ },
+ "angefordert von {wer}. Die Werte gehen verschlüsselt an den Host und werden nirgends angezeigt.": {
+  "en": "requested by {wer}. The values are sent encrypted to the host and are never displayed.",
+  "es": "solicitada por {wer}. Los valores se envían cifrados al host y nunca se muestran."
+ },
+ "angefordert: {namen}": {
+  "en": "requested: {namen}",
+  "es": "solicitadas: {namen}"
+ },
+ "angemeldet": {
+  "en": "logged in",
+  "es": "con sesión iniciada"
+ },
+ "antwortet": {
+  "en": "responding",
+  "es": "responde"
+ },
+ "arbeitet": {
+  "en": "working",
+  "es": "trabajando"
+ },
+ "arbeitet …": {
+  "en": "working …",
+  "es": "trabajando …"
+ },
+ "arbeitet…": {
+  "en": "working…",
+  "es": "trabajando…"
+ },
+ "aufgebraucht": {
+  "en": "used up",
+  "es": "agotado"
+ },
+ "aus": {
+  "en": "off",
+  "es": "desactivado"
+ },
+ "automatisch": {
+  "en": "automatic",
+  "es": "automático"
+ },
+ "beendet": {
+  "en": "finished",
+  "es": "terminado"
+ },
+ "bereit": {
+  "en": "ready",
+  "es": "listo"
+ },
+ "bestanden": {
+  "en": "passed",
+  "es": "aprobadas"
+ },
+ "blockiert {n}: {items}": {
+  "en": "blocks {n}: {items}",
+  "es": "bloquea {n}: {items}"
+ },
+ "config.local.json beim Agenten wirkt über host.yaml": {
+  "en": "config.local.json on the agent overrides host.yaml",
+  "es": "config.local.json en el agente prevalece sobre host.yaml"
+ },
+ "deaktiviert": {
+  "en": "disabled",
+  "es": "desactivado"
+ },
+ "eigene Antwort": {
+  "en": "own answer",
+  "es": "respuesta propia"
+ },
+ "eigene Anweisung": {
+  "en": "own instruction",
+  "es": "instrucción propia"
+ },
+ "fehlgeschlagen": {
+  "en": "failed",
+  "es": "falló"
+ },
+ "fehlt": {
+  "en": "missing",
+  "es": "falta"
+ },
+ "fertig": {
+  "en": "done",
+  "es": "listo"
+ },
+ "für diesen Tracker nicht nötig": {
+  "en": "not needed for this tracker",
+  "es": "no necesario para este tracker"
+ },
+ "geplante Änderung": {
+  "en": "planned change",
+  "es": "cambio previsto"
+ },
+ "geprüft vor {zeit}": {
+  "en": "checked {zeit} ago",
+  "es": "comprobado hace {zeit}"
+ },
+ "geschrieben": {
+  "en": "written",
+  "es": "escrito"
+ },
+ "gesetzt": {
+  "en": "set",
+  "es": "definida"
+ },
+ "gesperrt von {wer}": {
+  "en": "locked by {wer}",
+  "es": "bloqueada por {wer}"
+ },
+ "gültig": {
+  "en": "valid",
+  "es": "válido"
+ },
+ "hat beauftragt": {
+  "en": "requested a job",
+  "es": "solicitó un trabajo"
+ },
+ "hat die Einrichtung angelegt": {
+  "en": "created the setup",
+  "es": "creó la configuración"
+ },
+ "hat die Einrichtung gelöscht": {
+  "en": "deleted the setup",
+  "es": "eliminó la configuración"
+ },
+ "hat die Einrichtung geändert": {
+  "en": "changed the setup",
+  "es": "modificó la configuración"
+ },
+ "hat die Reihenfolge geändert": {
+  "en": "changed the order",
+  "es": "cambió el orden"
+ },
+ "hat ein Ziel gelöscht": {
+  "en": "deleted a target",
+  "es": "eliminó un destino"
+ },
+ "hat ein Ziel gesetzt": {
+  "en": "set a target",
+  "es": "definió un destino"
+ },
+ "hat eine Stage gelöscht": {
+  "en": "deleted a stage",
+  "es": "eliminó una etapa"
+ },
+ "hat eine Stage geändert": {
+  "en": "changed a stage",
+  "es": "modificó una etapa"
+ },
+ "hat einen Zugang angefordert": {
+  "en": "requested a credential",
+  "es": "solicitó una credencial"
+ },
+ "hat einen Zugang gelöscht": {
+  "en": "deleted a credential",
+  "es": "eliminó una credencial"
+ },
+ "hat einen Zugang hinterlegt": {
+  "en": "stored a credential",
+  "es": "guardó una credencial"
+ },
+ "hat entsperrt": {
+  "en": "unlocked",
+  "es": "desbloqueó"
+ },
+ "hat gesperrt": {
+  "en": "locked",
+  "es": "bloqueó"
+ },
+ "heute": {
+  "en": "today",
+  "es": "hoy"
+ },
+ "host.yaml und Updater": {
+  "en": "host.yaml and updater",
+  "es": "host.yaml y actualizador"
+ },
+ "in Verwendung": {
+  "en": "in use",
+  "es": "en uso"
+ },
+ "inaktiv": {
+  "en": "inactive",
+  "es": "inactivo"
+ },
+ "kein Bot": {
+  "en": "no bot",
+  "es": "sin bot"
+ },
+ "kein Logo": {
+  "en": "no logo",
+  "es": "sin logotipo"
+ },
+ "keine Datei": {
+  "en": "not a file",
+  "es": "no es un archivo"
+ },
+ "keine Unterschiede": {
+  "en": "no differences",
+  "es": "sin diferencias"
+ },
+ "kommagetrennt, z. B. 80, 95": {
+  "en": "comma-separated, e.g. 80, 95",
+  "es": "separados por comas, p. ej. 80, 95"
+ },
+ "kommagetrennt; Gruppen haben negative IDs": {
+  "en": "comma-separated; groups have negative IDs",
+  "es": "separados por comas; los grupos tienen IDs negativos"
+ },
+ "leer": {
+  "en": "empty",
+  "es": "vacía"
+ },
+ "letzte 20 Änderungen der Rechner-Konfiguration": {
+  "en": "last 20 changes to the machine configuration",
+  "es": "últimos 20 cambios en la configuración de la máquina"
+ },
+ "letzte 7 Tage": {
+  "en": "last 7 days",
+  "es": "últimos 7 días"
+ },
+ "letzte Board-Abfrage {zeit}": {
+  "en": "last board poll {zeit}",
+  "es": "última consulta del tablero {zeit}"
+ },
+ "lokal": {
+  "en": "local",
+  "es": "local"
+ },
+ "lokal übersteuert: {wert}": {
+  "en": "overridden locally: {wert}",
+  "es": "anulado localmente: {wert}"
+ },
+ "lokal: {modus} (wird beim Umschalten entfernt)": {
+  "en": "local: {modus} (removed when switching)",
+  "es": "local: {modus} (se elimina al cambiar)"
+ },
+ "länger als erwartet (+{min} Min.)": {
+  "en": "longer than expected (+{min} min)",
+  "es": "más de lo previsto (+{min} min)"
+ },
+ "läuft": {
+  "en": "running",
+  "es": "en ejecución"
+ },
+ "läuft ab {datum}": {
+  "en": "expires {datum}",
+  "es": "caduca {datum}"
+ },
+ "läuft bis {zeit} Uhr, danach baut der Host sie selbst ab": {
+  "en": "runs until {zeit}, then the host tears it down itself",
+  "es": "activo hasta las {zeit}, después el host lo desmonta solo"
+ },
+ "läuft gerade": {
+  "en": "running now",
+  "es": "en curso"
+ },
+ "läuft seit {zeit}": {
+  "en": "running for {zeit}",
+  "es": "activo desde hace {zeit}"
+ },
+ "läuft über {konto}": {
+  "en": "running on {konto}",
+  "es": "usando {konto}"
+ },
+ "läuft…": {
+  "en": "running…",
+  "es": "en curso…"
+ },
+ "mit Extra-Credits": {
+  "en": "with extra credits",
+  "es": "con créditos extra"
+ },
+ "modell/aufwand, z. B. sonnet/high": {
+  "en": "model/effort, e.g. sonnet/high",
+  "es": "modelo/esfuerzo, p. ej. sonnet/high"
+ },
+ "nach Vorstufe": {
+  "en": "after previous stage",
+  "es": "tras la etapa anterior"
+ },
+ "nachgetragen": {
+  "en": "added later",
+  "es": "añadido después"
+ },
+ "neue Datei": {
+  "en": "new file",
+  "es": "archivo nuevo"
+ },
+ "neue-datei.md": {
+  "en": "new-file.md",
+  "es": "nuevo-archivo.md"
+ },
+ "neuer Wert": {
+  "en": "new value",
+  "es": "valor nuevo"
+ },
+ "nicht abfragbar": {
+  "en": "cannot be queried",
+  "es": "no se puede consultar"
+ },
+ "nicht aktiv": {
+  "en": "not active",
+  "es": "no activo"
+ },
+ "nicht angemeldet": {
+  "en": "not logged in",
+  "es": "sin sesión iniciada"
+ },
+ "nicht gesetzt": {
+  "en": "not set",
+  "es": "sin definir"
+ },
+ "nicht in Verwendung": {
+  "en": "not in use",
+  "es": "sin usar"
+ },
+ "nicht nötig": {
+  "en": "not needed",
+  "es": "no necesario"
+ },
+ "nichts geändert": {
+  "en": "nothing changed",
+  "es": "nada cambiado"
+ },
+ "nichts offen": {
+  "en": "nothing open",
+  "es": "nada pendiente"
+ },
+ "noch ca. {h} Std. {min} Min.": {
+  "en": "about {h} h {min} min left",
+  "es": "quedan aprox. {h} h {min} min"
+ },
+ "noch ca. {min} Min. {sek} Sek.": {
+  "en": "about {min} min {sek} s left",
+  "es": "quedan aprox. {min} min {sek} s"
+ },
+ "noch keine Aktion": {
+  "en": "no action yet",
+  "es": "aún sin acciones"
+ },
+ "noch keine Angabe": {
+  "en": "no data yet",
+  "es": "aún sin datos"
+ },
+ "noch keine Historie": {
+  "en": "no history yet",
+  "es": "aún no hay historial"
+ },
+ "noch nicht erreichbar": {
+  "en": "not reachable yet",
+  "es": "aún no accesible"
+ },
+ "noch nicht geprüft": {
+  "en": "not checked yet",
+  "es": "aún sin comprobar"
+ },
+ "noch nichts ausgerollt": {
+  "en": "nothing rolled out yet",
+  "es": "aún no se ha desplegado nada"
+ },
+ "nur hier ausrollen": {
+  "en": "roll out here only",
+  "es": "desplegar solo aquí"
+ },
+ "nur im Terminal (Browser-Anmeldung)": {
+  "en": "terminal only (browser login)",
+  "es": "solo en la terminal (inicio de sesión en el navegador)"
+ },
+ "nur vorhanden/fehlt": {
+  "en": "present/missing only",
+  "es": "solo presente/falta"
+ },
+ "nur {liste}": {
+  "en": "only {liste}",
+  "es": "solo {liste}"
+ },
+ "nächste Runde: {konto}": {
+  "en": "next turn: {konto}",
+  "es": "próxima ronda: {konto}"
+ },
+ "oben links im Kopf": {
+  "en": "top left in the header",
+  "es": "arriba a la izquierda en la cabecera"
+ },
+ "ohne Budget": {
+  "en": "no budget",
+  "es": "sin presupuesto"
+ },
+ "ohne Git-Historie – wird beim ersten Speichern angelegt": {
+  "en": "no Git history – created on first save",
+  "es": "sin historial de Git; se crea al guardar por primera vez"
+ },
+ "ohne Grenze": {
+  "en": "no limit",
+  "es": "sin límite"
+ },
+ "online geprüft": {
+  "en": "checked online",
+  "es": "comprobado en línea"
+ },
+ "pausiert": {
+  "en": "paused",
+  "es": "en pausa"
+ },
+ "per Knopf": {
+  "en": "manual (button)",
+  "es": "manual (botón)"
+ },
+ "regeln/ – gelten zusätzlich zum zentralen Regelwerk, nur auf diesem Rechner": {
+  "en": "regeln/ – apply in addition to the central rulebook, on this machine only",
+  "es": "regeln/: se aplican además del reglamento central, solo en esta máquina"
+ },
+ "seit {dauer}": {
+  "en": "for {dauer}",
+  "es": "desde hace {dauer}"
+ },
+ "seit {zeit}": {
+  "en": "since {zeit}",
+  "es": "desde {zeit}"
+ },
+ "sende…": {
+  "en": "sending…",
+  "es": "enviando…"
+ },
+ "siehe Telegram": {
+  "en": "see Telegram",
+  "es": "ver Telegram"
+ },
+ "speichere…": {
+  "en": "saving…",
+  "es": "guardando…"
+ },
+ "stabil": {
+  "en": "stable",
+  "es": "estable"
+ },
+ "stabil: nur freigegebene Versionen · vorab: auch Vorab-Versionen (zum Testen)": {
+  "en": "stable: released versions only · pre-release: also pre-release versions (for testing)",
+  "es": "estable: solo versiones publicadas · preliminar: también versiones preliminares (para pruebas)"
+ },
+ "startet…": {
+  "en": "starting…",
+  "es": "iniciando…"
+ },
+ "ungeprüft": {
+  "en": "unchecked",
+  "es": "sin comprobar"
+ },
+ "ungültig": {
+  "en": "invalid",
+  "es": "no válido"
+ },
+ "von {betrag} $": {
+  "en": "of {betrag} $",
+  "es": "de {betrag} $"
+ },
+ "von {betrag} Budget": {
+  "en": "of {betrag} budget",
+  "es": "de {betrag} de presupuesto"
+ },
+ "vorab": {
+  "en": "pre-release",
+  "es": "preliminar"
+ },
+ "vorhanden": {
+  "en": "present",
+  "es": "presente"
+ },
+ "wartet": {
+  "en": "waiting",
+  "es": "en espera"
+ },
+ "wartet auf dich": {
+  "en": "waiting for you",
+  "es": "te está esperando"
+ },
+ "wartet auf {items}": {
+  "en": "waiting for {items}",
+  "es": "espera a {items}"
+ },
+ "wartet: {text}": {
+  "en": "waiting: {text}",
+  "es": "esperando: {text}"
+ },
+ "wer hat was wann geändert oder ausgerollt": {
+  "en": "who changed or rolled out what and when",
+  "es": "quién cambió o desplegó qué y cuándo"
+ },
+ "wird ausgerollt": {
+  "en": "rolling out",
+  "es": "desplegando"
+ },
+ "wird beim ersten Lauf geladen": {
+  "en": "pulled on first run",
+  "es": "se descarga en la primera ejecución"
+ },
+ "wird geladen…": {
+  "en": "loading…",
+  "es": "cargando…"
+ },
+ "wird geprüft…": {
+  "en": "checking…",
+  "es": "comprobando…"
+ },
+ "wird überschrieben": {
+  "en": "will be overwritten",
+  "es": "se sobrescribirá"
+ },
+ "z. B. do-beispiel": {
+  "en": "e.g. do-example",
+  "es": "p. ej. do-ejemplo"
+ },
+ "z. B. sonnet/high": {
+  "en": "e.g. sonnet/high",
+  "es": "p. ej. sonnet/high"
+ },
+ "z. B. {beispiel}": {
+  "en": "e.g. {beispiel}",
+  "es": "p. ej. {beispiel}"
+ },
+ "z. B. „Bitte klein halten“": {
+  "en": "e.g. “Please keep it small”",
+  "es": "p. ej. «Mantenlo pequeño»"
+ },
+ "zuletzt beendet: {grund}": {
+  "en": "last ended: {grund}",
+  "es": "última finalización: {grund}"
+ },
+ "zuletzt benutzt": {
+  "en": "recently used",
+  "es": "usado recientemente"
+ },
+ "zurück {zeit}": {
+  "en": "resets {zeit}",
+  "es": "se restablece {zeit}"
+ },
+ "{a} von {b} bestanden": {
+  "en": "{a} of {b} passed",
+  "es": "{a} de {b} aprobadas"
+ },
+ "{betrag} frei": {
+  "en": "{betrag} left",
+  "es": "{betrag} disponibles"
+ },
+ "{betrag} verbraucht": {
+  "en": "{betrag} used",
+  "es": "{betrag} usados"
+ },
+ "{betrag} über den API-Key": {
+  "en": "{betrag} via the API key",
+  "es": "{betrag} con la clave de API"
+ },
+ "{done} von {gesamt} erledigt": {
+  "en": "{done} of {gesamt} done",
+  "es": "{done} de {gesamt} completados"
+ },
+ "{id} in {ziel} öffnen": {
+  "en": "Open {id} in {ziel}",
+  "es": "Abrir {id} en {ziel}"
+ },
+ "{id} wartet": {
+  "en": "{id} waiting",
+  "es": "{id} en espera"
+ },
+ "{id} wird gerade geprüft": {
+  "en": "{id} is being checked",
+  "es": "{id} se está revisando"
+ },
+ "{i} von {n}": {
+  "en": "{i} of {n}",
+  "es": "{i} de {n}"
+ },
+ "{label}: {pct} % verbraucht": {
+  "en": "{label}: {pct} % used",
+  "es": "{label}: {pct} % usado"
+ },
+ "{laufen} laufen · {warten} warten · {prs} offene PRs": {
+  "en": "{laufen} running · {warten} waiting · {prs} open PRs",
+  "es": "{laufen} en ejecución · {warten} en espera · {prs} PRs abiertas"
+ },
+ "{name}: Datei zu groß (höchstens 200 KB)": {
+  "en": "{name}: file too large (max. 200 KB)",
+  "es": "{name}: archivo demasiado grande (máx. 200 KB)"
+ },
+ "{n} Agenten": {
+  "en": "{n} agents",
+  "es": "{n} agentes"
+ },
+ "{n} Agenten arbeiten": {
+  "en": "{n} agents working",
+  "es": "{n} agentes trabajando"
+ },
+ "{n} Projekte": {
+  "en": "{n} projects",
+  "es": "{n} proyectos"
+ },
+ "{n} Variablen aus der Vorlage fehlen": {
+  "en": "{n} variables from the template are missing",
+  "es": "faltan {n} variables de la plantilla"
+ },
+ "{n} Variablen gespeichert": {
+  "en": "{n} variables saved",
+  "es": "{n} variables guardadas"
+ },
+ "{n} Zeilen": {
+  "en": "{n} lines",
+  "es": "{n} líneas"
+ },
+ "{n} aktiv": {
+  "en": "{n} active",
+  "es": "{n} activos"
+ },
+ "{n} fehlen": {
+  "en": "{n} missing",
+  "es": "faltan {n}"
+ },
+ "{n} gebaut, neueste {version}": {
+  "en": "{n} built, latest {version}",
+  "es": "{n} compiladas, la más reciente {version}"
+ },
+ "{n} gemergt": {
+  "en": "{n} merged",
+  "es": "{n} fusionados"
+ },
+ "{n} gesetzt": {
+  "en": "{n} set",
+  "es": "{n} definidas"
+ },
+ "{n} hinterlegt": {
+  "en": "{n} stored",
+  "es": "{n} guardadas"
+ },
+ "{n} im API-Fallback": {
+  "en": "{n} on API fallback",
+  "es": "{n} con respaldo por API"
+ },
+ "{n} in 14 Tagen": {
+  "en": "{n} in 14 days",
+  "es": "{n} en 14 días"
+ },
+ "{n} in 7 Tagen": {
+  "en": "{n} in 7 days",
+  "es": "{n} en 7 días"
+ },
+ "{n} mit Fehler": {
+  "en": "{n} with errors",
+  "es": "{n} con errores"
+ },
+ "{n} offen": {
+  "en": "{n} open",
+  "es": "{n} pendientes"
+ },
+ "{n} warten": {
+  "en": "{n} waiting",
+  "es": "{n} en espera"
+ },
+ "{n} wartet": {
+  "en": "{n} waiting",
+  "es": "{n} en espera"
+ },
+ "{projekt}: läuft wieder": {
+  "en": "{projekt}: running again",
+  "es": "{projekt}: en marcha de nuevo"
+ },
+ "{projekt}: pausiert": {
+  "en": "{projekt}: paused",
+  "es": "{projekt}: en pausa"
+ },
+ "{spalte} · blockiert": {
+  "en": "{spalte} · blocked",
+  "es": "{spalte} · bloqueado"
+ },
+ "{spalte} · wartet auf deine Entscheidung": {
+  "en": "{spalte} · waiting for your decision",
+  "es": "{spalte} · espera tu decisión"
+ },
+ "{spalte}: {n} von WIP-Limit {lim}": {
+  "en": "{spalte}: {n} of WIP limit {lim}",
+  "es": "{spalte}: {n} de límite WIP {lim}"
+ },
+ "{stage} entsperrt": {
+  "en": "{stage} unlocked",
+  "es": "{stage} desbloqueada"
+ },
+ "{stage} gesperrt": {
+  "en": "{stage} locked",
+  "es": "{stage} bloqueada"
+ },
+ "{text} – gilt ab sofort": {
+  "en": "{text} – effective immediately",
+  "es": "{text}: vigente de inmediato"
+ },
+ "{verbraucht} von {limit}": {
+  "en": "{verbraucht} of {limit}",
+  "es": "{verbraucht} de {limit}"
+ },
+ "{version} auf {stage} ist beauftragt": {
+  "en": "{version} to {stage} requested",
+  "es": "{version} en {stage} solicitada"
+ },
+ "{version} auf {stage}/{ziel} ist beauftragt": {
+  "en": "{version} to {stage}/{ziel} requested",
+  "es": "{version} en {stage}/{ziel} solicitada"
+ },
+ "{version} installieren": {
+  "en": "Install {version}",
+  "es": "Instalar {version}"
+ },
+ "Änderung": {
+  "en": "Change",
+  "es": "Cambio"
+ },
+ "Änderungen": {
+  "en": "Changes",
+  "es": "Cambios"
+ },
+ "Öffnen": {
+  "en": "Open",
+  "es": "Abrir"
+ },
+ "Ø Runden bis Merge": {
+  "en": "Ø rounds to merge",
+  "es": "Ø rondas hasta fusión"
+ },
+ "Ø {h} h · Planung → Merge": {
+  "en": "Ø {h} h · planning → merge",
+  "es": "Ø {h} h · planificación → fusión"
+ },
+ "Überlegt": {
+  "en": "Thinking",
+  "es": "Razonamiento"
+ },
+ "Übernehmen": {
+  "en": "Apply",
+  "es": "Aplicar"
+ },
+ "Übersicht": {
+  "en": "Overview",
+  "es": "Vista general"
+ },
+ "Übersicht öffnen": {
+  "en": "Open overview",
+  "es": "Abrir vista general"
+ },
+ "Überspringen": {
+  "en": "Skip",
+  "es": "Omitir"
+ },
+ "über API": {
+  "en": "via API",
+  "es": "por API"
+ },
+ "übersprungen": {
+  "en": "skipped",
+  "es": "omitido"
+ },
+ "„Lass uns den Rollout einrichten für Projekt …“": {
+  "en": "“Let's set up the rollout for project …”",
+  "es": "«Configuremos el rollout del proyecto …»"
+ },
+ "•••• (neuer Wert ersetzt ihn)": {
+  "en": "•••• (a new value replaces it)",
+  "es": "•••• (un valor nuevo lo sustituye)"
+ },
+ "… oder ablehnen mit Hinweis, was anders sein soll (Enter)": {
+  "en": "… or reject and say what should change (Enter)",
+  "es": "… o rechazar indicando qué debe cambiar (Intro)"
+ },
+ "… oder ablehnen und Claude sagen, was stattdessen (Enter)": {
+  "en": "… or deny and tell Claude what to do instead (Enter)",
+  "es": "… o rechazar y decirle a Claude qué hacer en su lugar (Intro)"
+ },
+ "… und {n} weitere": {
+  "en": "… and {n} more",
+  "es": "… y {n} más"
+ },
+ "… {n} unveränderte Zeilen …": {
+  "en": "… {n} unchanged lines …",
+  "es": "… {n} líneas sin cambios …"
+ },
+ "← Zurück": {
+  "en": "← Back",
+  "es": "← Atrás"
+ },
+ "← Übersicht": {
+  "en": "← Overview",
+  "es": "← Resumen"
+ },
+ "→ {v} verfügbar": {
+  "en": "→ {v} available",
+  "es": "→ {v} disponible"
+ },
+ "→ {v} wird installiert": {
+  "en": "→ installing {v}",
+  "es": "→ instalando {v}"
+ },
+ "↓ Neu": {
+  "en": "↓ New",
+  "es": "↓ Nuevo"
+ },
+ "↩ Antworten": {
+  "en": "↩ Reply",
+  "es": "↩ Responder"
+ },
+ "↩ Zurück": {
+  "en": "↩ Roll back",
+  "es": "↩ Revertir"
+ },
+ "↩ Zurück auf {version}": {
+  "en": "↩ Back to {version}",
+  "es": "↩ Volver a {version}"
+ },
+ "↪ Antwort auf: {text}": {
+  "en": "↪ Reply to: {text}",
+  "es": "↪ Respuesta a: {text}"
+ },
+ "↺ Neu laden": {
+  "en": "↺ Reload",
+  "es": "↺ Recargar"
+ },
+ "↺ Standard wiederherstellen": {
+  "en": "↺ Restore default",
+  "es": "↺ Restaurar predeterminado"
+ },
+ "↻ Neu prüfen": {
+  "en": "↻ Check again",
+  "es": "↻ Volver a comprobar"
+ },
+ "⏳ Abo im Limit bis {zeit}": {
+  "en": "⏳ Subscription at its limit until {zeit}",
+  "es": "⏳ Suscripción en el límite hasta {zeit}"
+ },
+ "⏳ {n} warten auf Vorgänger": {
+  "en": "⏳ {n} waiting for predecessors",
+  "es": "⏳ {n} esperan a predecesores"
+ },
+ "⏳ {wer} im Limit bis {bis}": {
+  "en": "⏳ {wer} at limit until {bis}",
+  "es": "⏳ {wer} en el límite hasta {bis}"
+ },
+ "⏸ Pause": {
+  "en": "⏸ Pause",
+  "es": "⏸ Pausar"
+ },
+ "⏸ Pausiert": {
+  "en": "⏸ Paused",
+  "es": "⏸ En pausa"
+ },
+ "⏸ pausiert": {
+  "en": "⏸ paused",
+  "es": "⏸ en pausa"
+ },
+ "⏹ Stopp": {
+  "en": "⏹ Stop",
+  "es": "⏹ Detener"
+ },
+ "⏹ Stopp angefordert": {
+  "en": "⏹ Stop requested",
+  "es": "⏹ Detención solicitada"
+ },
+ "┆ WIP-Limit": {
+  "en": "┆ WIP limit",
+  "es": "┆ Límite WIP"
+ },
+ "■ Stopp": {
+  "en": "■ Stop",
+  "es": "■ Detener"
+ },
+ "▶️ Läuft": {
+  "en": "▶️ Running",
+  "es": "▶️ En marcha"
+ },
+ "▶️ Weiter": {
+  "en": "▶️ Resume",
+  "es": "▶️ Reanudar"
+ },
+ "⚙ Einstellungen": {
+  "en": "⚙ Settings",
+  "es": "⚙ Ajustes"
+ },
+ "⚠ Kein API-Key unter {datei} – im Abo-Limit kann der Chat nicht ausweichen.": {
+  "en": "⚠ No API key at {datei} – the chat cannot fall back when the subscription is at its limit.",
+  "es": "⚠ No hay clave de API en {datei}: el chat no puede cambiar de cuenta cuando la suscripción llega al límite."
+ },
+ "⚠ Kein API-Key unter {datei}: Fallback nicht möglich.": {
+  "en": "⚠ No API key at {datei}: fallback not possible.",
+  "es": "⚠ No hay clave de API en {datei}: no es posible el respaldo."
+ },
+ "⚠ Wirklich stoppen?": {
+  "en": "⚠ Really stop?",
+  "es": "⚠ ¿Detener de verdad?"
+ },
+ "⚠ {v} nicht installiert": {
+  "en": "⚠ {v} not installed",
+  "es": "⚠ {v} no instalada"
+ },
+ "⚠️ Ist weicht vom Soll ab": {
+  "en": "⚠️ Actual differs from target",
+  "es": "⚠️ El estado real difiere del objetivo"
+ },
+ "⛔ Blockiert": {
+  "en": "⛔ Blocked",
+  "es": "⛔ Bloqueado"
+ },
+ "⛔ {n} blockiert": {
+  "en": "⛔ {n} blocked",
+  "es": "⛔ {n} bloqueados"
+ },
+ "✅ Nichts offen – der Flow braucht dich gerade nicht.": {
+  "en": "✅ Nothing open – the flow doesn’t need you right now.",
+  "es": "✅ Nada pendiente: el flujo no te necesita ahora mismo."
+ },
+ "✅ erledigt": {
+  "en": "✅ done",
+  "es": "✅ hecho"
+ },
+ "✅ übernommen": {
+  "en": "✅ accepted",
+  "es": "✅ aceptado"
+ },
+ "✎ Anordnen": {
+  "en": "✎ Arrange",
+  "es": "✎ Organizar"
+ },
+ "✓ Fertig": {
+  "en": "✓ Done",
+  "es": "✓ Listo"
+ },
+ "✓ kein Abo im Limit": {
+  "en": "✓ no subscription at limit",
+  "es": "✓ ninguna suscripción en el límite"
+ },
+ "✓ {betrag} gilt ab sofort": {
+  "en": "✓ {betrag} applies immediately",
+  "es": "✓ {betrag} se aplica de inmediato"
+ },
+ "✗ Fehler": {
+  "en": "✗ Error",
+  "es": "✗ Error"
+ },
+ "❌ fehlgeschlagen": {
+  "en": "❌ failed",
+  "es": "❌ fallido"
+ },
+ "❓ Frage des Agenten": {
+  "en": "❓ Question from the agent",
+  "es": "❓ Pregunta del agente"
+ },
+ "⬇ Alle Images jetzt laden": {
+  "en": "⬇ Pull all images now",
+  "es": "⬇ Descargar todas las imágenes ahora"
+ },
+ "⭐ Empfehlung": {
+  "en": "⭐ Recommended",
+  "es": "⭐ Recomendada"
+ },
+ "＋ Neuer Chat": {
+  "en": "＋ New chat",
+  "es": "＋ Nuevo chat"
+ },
+ "＋ Neues Projekt einrichten": {
+  "en": "＋ Set up new project",
+  "es": "＋ Configurar proyecto nuevo"
+ },
+ "💳 Einstellung": {
+  "en": "💳 Setting",
+  "es": "💳 Ajuste"
+ },
+ "💳 in Verwendung": {
+  "en": "💳 in use",
+  "es": "💳 en uso"
+ },
+ "💾 Speichern": {
+  "en": "💾 Save",
+  "es": "💾 Guardar"
+ },
+ "📦 Bauen": {
+  "en": "📦 Build",
+  "es": "📦 Compilar"
+ },
+ "📦 Neue Version bauen": {
+  "en": "📦 Build new version",
+  "es": "📦 Compilar versión nueva"
+ },
+ "🔁 fortsetzen": {
+  "en": "🔁 continue",
+  "es": "🔁 continuar"
+ },
+ "🔍 Rückschau": {
+  "en": "🔍 Retrospective",
+  "es": "🔍 Retrospectiva"
+ },
+ "🔍 Vorschau": {
+  "en": "🔍 Preview",
+  "es": "🔍 Vista previa"
+ },
+ "🔎 Status": {
+  "en": "🔎 Status",
+  "es": "🔎 Estado"
+ },
+ "🔎 Status abfragen": {
+  "en": "🔎 Query status",
+  "es": "🔎 Consultar estado"
+ },
+ "🔑 Prüfen": {
+  "en": "🔑 Check",
+  "es": "🔑 Comprobar"
+ },
+ "🔑 Zugang „{name}“ wird gebraucht": {
+  "en": "🔑 Credential “{name}” needed",
+  "es": "🔑 Se necesita la credencial «{name}»"
+ },
+ "🔒 Sperren": {
+  "en": "🔒 Lock",
+  "es": "🔒 Bloquear"
+ },
+ "🔒 Verschlüsselt hinterlegen": {
+  "en": "🔒 Store encrypted",
+  "es": "🔒 Guardar cifrado"
+ },
+ "🔒 gesperrt": {
+  "en": "🔒 locked",
+  "es": "🔒 bloqueada"
+ },
+ "🔓 Entsperren": {
+  "en": "🔓 Unlock",
+  "es": "🔓 Desbloquear"
+ },
+ "🖼 (nicht mehr vorhanden)": {
+  "en": "🖼 (no longer available)",
+  "es": "🖼 (ya no disponible)"
+ },
+ "🖼 {n} Bild": {
+  "en": "🖼 {n} image",
+  "es": "🖼 {n} imagen"
+ },
+ "🖼 {n} Bild(er)": {
+  "en": "🖼 {n} image(s)",
+  "es": "🖼 {n} imagen(es)"
+ },
+ "🖼 {n} Bilder": {
+  "en": "🖼 {n} images",
+  "es": "🖼 {n} imágenes"
+ },
+ "🙋 an Mensch": {
+  "en": "🙋 to a human",
+  "es": "🙋 a una persona"
+ },
+ "🙋 {n} Mensch": {
+  "en": "🙋 {n} human",
+  "es": "🙋 {n} persona"
+ },
+ "🚀 Auf {stage} ausrollen": {
+  "en": "🚀 Roll out to {stage}",
+  "es": "🚀 Desplegar en {stage}"
+ },
+ "🚀 Ausrollen": {
+  "en": "🚀 Roll out",
+  "es": "🚀 Desplegar"
+ },
+ "🟢 Freigabe": {
+  "en": "🟢 Approval",
+  "es": "🟢 Aprobación"
+ },
+ "🟢 bereit": {
+  "en": "🟢 ready",
+  "es": "🟢 listo"
+ },
+ "🧑‍✈️ Ticket-Lotse": {
+  "en": "🧑‍✈️ Ticket pilot",
+  "es": "🧑‍✈️ Piloto de tickets"
+ },
+ "🧭 Entscheidungen": {
+  "en": "🧭 Decisions",
+  "es": "🧭 Decisiones"
+ },
+ "🧭 Entscheidungen durchgehen": {
+  "en": "🧭 Go through decisions",
+  "es": "🧭 Revisar decisiones"
+ },
+ "🧭 Eskalation": {
+  "en": "🧭 Escalation",
+  "es": "🧭 Escalado"
+ },
+ "🧭 Offene Entscheidungen prüfen": {
+  "en": "🧭 Check open decisions",
+  "es": "🧭 Comprobar decisiones pendientes"
+ },
+ "🧭 neu planen": {
+  "en": "🧭 replan",
+  "es": "🧭 replanificar"
+ },
+ "(nicht mehr vorhanden)": {
+  "en": "(no longer exists)",
+  "es": "(ya no existe)"
+ },
+ "Admin (alles, auch Chat und Benutzerverwaltung)": {
+  "en": "Admin (everything, including chat and user management)",
+  "es": "Administrador (todo, incluido el chat y la gestión de usuarios)"
+ },
+ "Alle Projekte (auch künftige)": {
+  "en": "All projects (including future ones)",
+  "es": "Todos los proyectos (también los futuros)"
+ },
+ "Anlegen und Token erzeugen": {
+  "en": "Create and generate token",
+  "es": "Crear y generar token"
+ },
+ "Benutzer": {
+  "en": "Users",
+  "es": "Usuarios"
+ },
+ "Benutzer & Rechte": {
+  "en": "Users & permissions",
+  "es": "Usuarios y permisos"
+ },
+ "Benutzer anlegen": {
+  "en": "Add user",
+  "es": "Crear usuario"
+ },
+ "Der Dev Tunnel ist privat: Ohne Freigabe kommt nur der Besitzer durch. Mit einer GitHub-Organisation dürfen alle ihre Mitglieder bis zur Anmeldeseite – sehen dürfen sie danach nur, was ihr Token erlaubt.": {
+  "en": "The dev tunnel is private: without a grant only the owner gets through. With a GitHub organization, all its members reach the sign-in page – after that they only see what their token allows.",
+  "es": "El dev tunnel es privado: sin autorización solo entra el propietario. Con una organización de GitHub, todos sus miembros llegan a la página de inicio de sesión; después solo ven lo que permite su token."
+ },
+ "Einrichten auf der Maschine:": {
+  "en": "Set up on the machine:",
+  "es": "Configurar en la máquina:"
+ },
+ "Einstellungen": {
+  "en": "Settings",
+  "es": "Ajustes"
+ },
+ "Freigaben laut Dev Tunnel:": {
+  "en": "Grants according to Dev Tunnels:",
+  "es": "Autorizaciones según Dev Tunnels:"
+ },
+ "Für deinen Zugang ist noch kein Bereich freigegeben. Bitte beim Admin melden.": {
+  "en": "No area has been enabled for your access yet. Please contact your admin.",
+  "es": "Tu acceso aún no tiene ninguna área habilitada. Contacta con el administrador."
+ },
+ "GitHub-Organisation": {
+  "en": "GitHub organization",
+  "es": "Organización de GitHub"
+ },
+ "Jeder Benutzer meldet sich im Web-Zugang mit seinem eigenen Token an. Das Admin-Token am Host (chat-host/daten/web-token) hat immer alle Rechte. Chat und Dateiansicht gibt es nur für Admins, weil der Chat eine Shell auf dieser Maschine ist.": {
+  "en": "Each user signs in to web access with their own token. The admin token on the host (chat-host/daten/web-token) always has all permissions. Chat and file view are admin-only because the chat is a shell on this machine.",
+  "es": "Cada usuario inicia sesión en el acceso web con su propio token. El token de administrador del host (chat-host/daten/web-token) siempre tiene todos los permisos. El chat y la vista de archivos son solo para administradores, porque el chat es una shell en esta máquina."
+ },
+ "Keine Rechte": {
+  "en": "No permissions",
+  "es": "Sin permisos"
+ },
+ "Lokal": {
+  "en": "Local",
+  "es": "Local"
+ },
+ "Name fehlt": {
+  "en": "Name missing",
+  "es": "Falta el nombre"
+ },
+ "Name wie in der Adresse github.com/<organisation> (nicht der Anzeigename). Leer = nur der Besitzer. Hat die Organisation OAuth-App-Beschränkungen, muss ein Owner „Visual Studio Dev Tunnels“ einmal freigeben.": {
+  "en": "Name as in the address github.com/<organization> (not the display name). Empty = owner only. If the organization restricts OAuth apps, an owner must approve “Visual Studio Dev Tunnels” once.",
+  "es": "Nombre como en la dirección github.com/<organización> (no el nombre visible). Vacío = solo el propietario. Si la organización restringe las apps OAuth, un owner debe aprobar «Visual Studio Dev Tunnels» una vez."
+ },
+ "Neues Token": {
+  "en": "New token",
+  "es": "Nuevo token"
+ },
+ "Neues Token erzeugt – das alte gilt nicht mehr.": {
+  "en": "New token generated – the old one no longer works.",
+  "es": "Nuevo token generado: el anterior ya no es válido."
+ },
+ "Noch keine weiteren Benutzer.": {
+  "en": "No other users yet.",
+  "es": "Todavía no hay más usuarios."
+ },
+ "Nur jetzt sichtbar – sicher weitergeben (nicht per E-Mail im Klartext). Anmeldung: Tunnel-Adresse öffnen, mit GitHub anmelden, dann dieses Token eingeben.": {
+  "en": "Visible only now – pass it on securely (not in plain-text email). Sign-in: open the tunnel address, sign in with GitHub, then enter this token.",
+  "es": "Solo visible ahora: compártelo de forma segura (no por correo en texto plano). Inicio de sesión: abrir la dirección del túnel, iniciar sesión con GitHub y luego introducir este token."
+ },
+ "Rechte von {name} gespeichert – gelten ab der nächsten Anfrage.": {
+  "en": "Permissions of {name} saved – they apply from the next request.",
+  "es": "Permisos de {name} guardados: se aplican desde la próxima solicitud."
+ },
+ "Reiter": {
+  "en": "Tabs",
+  "es": "Pestañas"
+ },
+ "Token für {name}": {
+  "en": "Token for {name}",
+  "es": "Token para {name}"
+ },
+ "Tunnel-Zugang aktualisiert.": {
+  "en": "Tunnel access updated.",
+  "es": "Acceso al túnel actualizado."
+ },
+ "Zugang zum Tunnel": {
+  "en": "Tunnel access",
+  "es": "Acceso al túnel"
+ },
+ "angelegt {zeit}": {
+  "en": "created {zeit}",
+  "es": "creado {zeit}"
+ },
+ "kein Tunnel eingerichtet": {
+  "en": "no tunnel set up",
+  "es": "ningún túnel configurado"
+ },
+ "{name} gelöscht – sofort abgemeldet.": {
+  "en": "{name} deleted – signed out immediately.",
+  "es": "{name} eliminado: sesión cerrada de inmediato."
+ },
+ "Abmelden ({name})": {
+  "en": "Sign out ({name})",
+  "es": "Cerrar sesión ({name})"
+ },
+ "nur für Admins": {
+  "en": "admins only",
+  "es": "solo para administradores"
+ },
+ "kein Recht für diesen Bereich": {
+  "en": "no permission for this area",
+  "es": "sin permiso para esta área"
+ },
+ "kein Recht für dieses Projekt": {
+  "en": "no permission for this project",
+  "es": "sin permiso para este proyecto"
+ },
+ "den ganzen Dispatcher steuern nur Admins": {
+  "en": "only admins control the whole dispatcher",
+  "es": "solo los administradores controlan todo el dispatcher"
+ },
+ "Diesen Namen gibt es schon": {
+  "en": "This name already exists",
+  "es": "Este nombre ya existe"
+ },
+ "Name fehlt oder enthält ungültige Zeichen": {
+  "en": "Name missing or contains invalid characters",
+  "es": "Falta el nombre o contiene caracteres no válidos"
+ },
+ "Benutzer nicht gefunden": {
+  "en": "User not found",
+  "es": "Usuario no encontrado"
+ },
+ "Ungültiger Name der GitHub-Organisation (Login, z. B. bee-pilot-io)": {
+  "en": "Invalid GitHub organization name (login, e.g. bee-pilot-io)",
+  "es": "Nombre de organización de GitHub no válido (login, p. ej. bee-pilot-io)"
+ },
+ "Maschinen-Repo: Prozess-PRs (öffentliches Repo: Updates ohne Token)": {
+  "en": "Machine repo: process PRs (public repo: updates without a token)",
+  "es": "Repo de la máquina: PRs de proceso (repo público: actualizaciones sin token)"
+ }
+}

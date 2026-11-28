@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Figma lesend für Agenten (offizielle REST-API, Token in ~/.config/figma/token, nur Lesen).
+
+  figma info  <figma-link> [--tiefe N]          Aufbau eines Frames: Ebenen, Größen, Auto-Layout, Farben, Texte, Schriften
+  figma bild  <figma-link> [--skala 2] [--datei pfad.png]   Frame als PNG rendern (zum Ansehen mit dem Read-Werkzeug)
+  figma stile <figma-link>                      Farben, Schriften, Radien und Komponenten des Frames gesammelt (für Theme/Tokens)
+  figma seiten <figma-link>                     Seiten und oberste Frames der Datei mit Links
+
+Der Link kommt aus dem Work Item (https://www.figma.com/design/<key>/...?node-id=13-625).
+Bilder landen standardmäßig im Artefakt-Ordner des Jobs ($AGENT_ARTEFAKTE) oder in /tmp – nie im Repo.
+"""
+import argparse, json, os, re, sys, tempfile, urllib.error, urllib.parse, urllib.request
+
+API = "https://api.figma.com/v1/"
+
+
+def token():
+    f = os.path.expanduser(os.environ.get("FIGMA_TOKEN_DATEI", "~/.config/figma/token"))
+    try:
+        return open(f).read().strip()
+    except OSError:
+        sys.exit(f"Kein Figma-Token ({f}). Zugang fehlt – als Frage an den Menschen melden.")
+
+
+def get(pfad, roh=False):
+    r = urllib.request.Request(pfad if pfad.startswith("http") else API + pfad, headers={"X-Figma-Token": token()})
+    try:
+        with urllib.request.urlopen(r, timeout=120) as a:
+            return a.read() if roh else json.load(a)
+    except urllib.error.HTTPError as e:
+        sys.exit(f"Figma-API {e.code}: {e.read()[:300].decode(errors='replace')}")
+
+
+def link(url):
+    m = re.search(r"figma\.com/(?:design|file|proto)/([A-Za-z0-9]+)", url)
+    if not m:
+        sys.exit("Kein Figma-Link erkannt")
+    q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+    node = (q.get("node-id") or [None])[0]
+    return m.group(1), node.replace("-", ":") if node else None
+
+
+def hexfarbe(c, opacity=1):
+    r, g, b = (round(c[k] * 255) for k in "rgb")
+    a = c.get("a", 1) * opacity
+    return f"#{r:02X}{g:02X}{b:02X}" + (f"/{a:.2f}" if a < 0.999 else "")
+
+
+def fills(n):
+    out = []
+    for f in n.get("fills") or []:
+        if f.get("visible", True) is False:
+            continue
+        if f["type"] == "SOLID":
+            out.append(hexfarbe(f["color"], f.get("opacity", 1)))
+        elif f["type"] == "IMAGE":
+            out.append("Bild")
+        else:
+            out.append(f["type"].lower())
+    return out
+
+
+def knoten(key, node, tiefe=None):
+    q = f"files/{key}/nodes?ids={urllib.parse.quote(node)}" + (f"&depth={tiefe}" if tiefe else "")
+    d = get(q)["nodes"].get(node)
+    if not d:
+        sys.exit(f"Knoten {node} nicht gefunden")
+    return d["document"], d.get("components", {})
+
+
+def zeile(n, komps):
+    b = n.get("absoluteBoundingBox") or {}
+    teile = [f"{n['type'].lower()} „{n.get('name', '')}“"]
+    if b:
+        teile.append(f"{round(b['width'])}×{round(b['height'])}")
+    if n.get("layoutMode") in ("HORIZONTAL", "VERTICAL"):
+        pad = [n.get(k, 0) for k in ("paddingTop", "paddingRight", "paddingBottom", "paddingLeft")]
+        teile.append(f"auto-layout {'zeile' if n['layoutMode'] == 'HORIZONTAL' else 'spalte'} abstand {n.get('itemSpacing', 0)} "
+                     f"innen {'/'.join(str(round(x)) for x in pad)}")
+    if fills(n):
+        teile.append("füllung " + ",".join(fills(n)))
+    if n.get("strokes"):
+        s = [hexfarbe(x["color"]) for x in n["strokes"] if x.get("type") == "SOLID"]
+        if s:
+            teile.append(f"rand {','.join(s)} {n.get('strokeWeight', '')}")
+    if n.get("cornerRadius"):
+        teile.append(f"radius {n['cornerRadius']}")
+    if n["type"] == "TEXT":
+        st = n.get("style", {})
+        teile.append(f"schrift {st.get('fontFamily')} {st.get('fontSize')}/{st.get('fontWeight')}"
+                     + (f" zeile {round(st['lineHeightPx'])}" if st.get("lineHeightPx") else ""))
+        teile.append("text: " + json.dumps(n.get("characters", "")[:120], ensure_ascii=False))
+    if n.get("componentId") and n["componentId"] in komps:
+        teile.append(f"komponente „{komps[n['componentId']].get('name')}“")
+    if n.get("effects"):
+        teile.append("effekte " + ",".join(e["type"].lower() for e in n["effects"] if e.get("visible", True)))
+    return " · ".join(teile)
+
+
+def baum(n, komps, ebene=0, max_ebene=6, out=None, grenze=400):
+    out = [] if out is None else out
+    if len(out) >= grenze or n.get("visible", True) is False:
+        return out
+    out.append("  " * ebene + zeile(n, komps))
+    if ebene < max_ebene:
+        for c in n.get("children") or []:
+            baum(c, komps, ebene + 1, max_ebene, out, grenze)
+    elif n.get("children"):
+        out.append("  " * (ebene + 1) + f"… {len(n['children'])} weitere Ebenen (--tiefe erhöhen oder Unter-Frame verlinken)")
+    return out
+
+
+def cmd_info(a):
+    key, node = link(a.link)
+    if not node:
+        sys.exit("Link ohne node-id – bitte Frame-Link verwenden (figma seiten zeigt sie)")
+    n, komps = knoten(key, node)
+    zeilen = baum(n, komps, max_ebene=a.tiefe)
+    print("\n".join(zeilen))
+    if len(zeilen) >= 400:
+        print("… gekürzt (400 Zeilen). Für Details einen Unter-Frame verlinken.")
+
+
+def cmd_bild(a):
+    key, node = link(a.link)
+    if not node:
+        sys.exit("Link ohne node-id")
+    url = get(f"images/{key}?ids={urllib.parse.quote(node)}&format=png&scale={a.skala}")["images"].get(node)
+    if not url:
+        sys.exit("Figma lieferte kein Bild")
+    ziel = a.datei or os.path.join(os.environ.get("AGENT_ARTEFAKTE") or tempfile.gettempdir(),
+                                   f"figma-{key[:6]}-{node.replace(':', '-')}.png")
+    os.makedirs(os.path.dirname(os.path.abspath(ziel)), exist_ok=True)
+    with open(ziel, "wb") as f:
+        f.write(get(url, roh=True))
+    print(ziel)
+
+
+def cmd_stile(a):
+    key, node = link(a.link)
+    n, komps = knoten(key, node) if node else (get(f"files/{key}")["document"], {})
+    farben, schriften, radien, kompo = {}, {}, {}, {}
+
+    def lauf(x):
+        if x.get("visible", True) is False:
+            return
+        for f in fills(x):
+            if f.startswith("#"):
+                farben[f] = farben.get(f, 0) + 1
+        if x["type"] == "TEXT":
+            st = x.get("style", {})
+            k = f"{st.get('fontFamily')} {st.get('fontSize')}/{st.get('fontWeight')}" + (f" zeile {round(st['lineHeightPx'])}" if st.get("lineHeightPx") else "")
+            schriften[k] = schriften.get(k, 0) + 1
+        if x.get("cornerRadius"):
+            radien[x["cornerRadius"]] = radien.get(x["cornerRadius"], 0) + 1
+        if x.get("componentId") in komps:
+            nm = komps[x["componentId"]].get("name")
+            kompo[nm] = kompo.get(nm, 0) + 1
+        for c in x.get("children") or []:
+            lauf(c)
+    lauf(n)
+    for titel, d in (("Farben", farben), ("Schriften", schriften), ("Radien", radien), ("Komponenten", kompo)):
+        print(f"## {titel}")
+        for k, v in sorted(d.items(), key=lambda kv: -kv[1])[:40]:
+            print(f"- {k} ({v}×)")
+
+
+def cmd_seiten(a):
+    key, _ = link(a.link)
+    d = get(f"files/{key}?depth=2")
+    print(f"# {d['name']}")
+    for s in d["document"]["children"]:
+        print(f"## {s['name']}")
+        for f in s.get("children") or []:
+            print(f"- {f['name']} ({f['type'].lower()}): https://www.figma.com/design/{key}?node-id={f['id'].replace(':', '-')}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("info"); p.add_argument("link"); p.add_argument("--tiefe", type=int, default=6); p.set_defaults(f=cmd_info)
+    p = sub.add_parser("bild"); p.add_argument("link"); p.add_argument("--skala", type=float, default=2); p.add_argument("--datei"); p.set_defaults(f=cmd_bild)
+    p = sub.add_parser("stile"); p.add_argument("link"); p.set_defaults(f=cmd_stile)
+    p = sub.add_parser("seiten"); p.add_argument("link"); p.set_defaults(f=cmd_seiten)
+    a = ap.parse_args()
+    a.f(a)
+
+
+if __name__ == "__main__":
+    main()

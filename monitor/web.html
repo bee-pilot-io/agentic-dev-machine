@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c96442">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/web/icon.svg">
+<title>Autonomic Agent Overview</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66;
+    --border: #e3e2dd; --accent: #c96442; --ok: #2f8f5b; --err: #c0392b; --warn: #b7791f; --code: #f2f1ed;
+    --plus: #e6f4ea; --minus: #fbe9e7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1b1a; --panel: #242423; --text: #ecebe6; --muted: #9a9993;
+      --border: #3a3a37; --accent: #e08a68; --ok: #5cc28a; --err: #ef6b5b; --warn: #e0b052; --code: #1f1f1e;
+      --plus: #1e3a28; --minus: #42221e;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
+  button, input { font: inherit; color: inherit; }
+  #leiste { display: flex; align-items: stretch; background: var(--panel); border-bottom: 1px solid var(--border); min-height: 38px; }
+  #tabs { display: flex; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: thin; }
+  .tab { display: flex; align-items: center; gap: 6px; padding: 0 10px; border: 0; border-right: 1px solid var(--border); background: none; cursor: pointer;
+    white-space: nowrap; color: var(--muted); max-width: 230px; flex: none; }
+  .tab.on { color: var(--text); background: var(--bg); box-shadow: inset 0 -2px 0 var(--accent); }
+  .tab .t { overflow: hidden; text-overflow: ellipsis; }
+  .tab .x { opacity: .5; padding: 0 2px; } .tab .x:hover { opacity: 1; color: var(--err); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.laeuft { background: var(--accent); animation: puls 1.2s infinite; } .dot.wartet { background: var(--warn); animation: puls 1.6s infinite; }
+  .dot.bereit { background: var(--ok); } .dot.fehler { background: var(--err); }
+  @keyframes puls { 50% { opacity: .3; } }
+  .lk { border: 0; background: none; padding: 0 11px; cursor: pointer; color: var(--muted); font-size: 16px; flex: none; }
+  .lk:hover { color: var(--accent); }
+  #rahmen { flex: 1; position: relative; min-height: 0; }
+  #rahmen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: none; background: var(--bg); }
+  #rahmen iframe.on { display: block; }
+  /* Dialoge */
+  dialog { border: 1px solid var(--border); border-radius: 12px; background: var(--panel); color: var(--text); padding: 0; width: min(760px, 96vw); max-height: 88vh; }
+  dialog::backdrop { background: #0006; }
+  dialog.gross { width: min(1200px, 98vw); height: 90vh; }
+  .dk { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  .dk h3 { margin: 0; font-size: 15px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dk button { border: 0; background: none; cursor: pointer; font-size: 18px; color: var(--muted); }
+  .db { padding: 10px 14px 14px; overflow: auto; max-height: calc(88vh - 50px); }
+  dialog.gross .db { height: calc(90vh - 50px); max-height: none; padding: 0; }
+  .suche { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); margin-bottom: 8px; }
+  .eintrag { display: block; width: 100%; text-align: left; border: 1px solid var(--border); background: var(--bg); border-radius: 8px; padding: 7px 10px; margin: 0 0 6px; cursor: pointer; }
+  .eintrag:hover { border-color: var(--accent); }
+  .eintrag .u { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zeilen { margin: 0; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; tab-size: 4; }
+  .zeilen div { display: flex; } .zeilen .n { color: var(--muted); text-align: right; min-width: 4.5em; padding-right: 12px; user-select: none; flex: none; }
+  .zeilen .c { flex: 1; padding-right: 12px; } .zeilen .plus { background: var(--plus); } .zeilen .minus { background: var(--minus); }
+  .zeilen .ziel { background: color-mix(in srgb, var(--warn) 25%, transparent); } .zeilen .lk2 { color: var(--muted); font-style: italic; justify-content: center; padding: 3px; }
+  .knopf { border: 1px solid var(--border); background: var(--bg); border-radius: 7px; padding: 5px 12px; cursor: pointer; }
+  .knopf.ja { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .hinweis { color: var(--muted); font-size: 12.5px; }
+  @media (max-width: 640px) { dialog { width: 100vw; max-width: 100vw; max-height: 100vh; height: 100vh; border-radius: 0; } .db { max-height: calc(100vh - 50px); } .tab { max-width: 160px; } }
+</style>
+</head>
+<body>
+<div id="leiste">
+  <div id="tabs"></div>
+  <button class="lk" id="neu" title="Neuer Chat">＋</button>
+  <button class="lk" id="fort" title="Claude-Code-Sitzung fortsetzen">↺</button>
+  <button class="lk" id="glocke" title="Browser-Benachrichtigungen">🔕</button>
+  <button class="lk" id="ab" title="Abmelden">⎋</button>
+</div>
+<div id="rahmen"></div>
+<dialog id="dlg"><div class="dk"><h3 id="dlgT"></h3><button id="dlgZu" title="Schließen">✕</button></div><div class="db" id="dlgB"></div></dialog>
+<script>
+/* ------------------------------------------------------------ Sprache (i18n)
+   Deutsch ist die Quelle: t('Deutscher Text', {n: 3}) liefert die Übersetzung aus dem Katalog monitor/i18n.json,
+   den der Server unter /api/i18n in der Sprache der Maschine ausliefert (host.yaml: sprache = de | en | es).
+   Platzhalter im Text: {name}. Statisches Markup übersetzt i18nDom() (Textknoten und title/placeholder/data-tip). */
+const I18N = { sprache: 'de', t: {} };
+function t(de, p) {
+  const s = Object.prototype.hasOwnProperty.call(I18N.t, de) ? I18N.t[de] : de;
+  return p ? s.replace(/\{(\w+)\}/g, (m, k) => (k in p ? p[k] : m)) : s;
+}
+/* Gebietsschema für Zahlen und Datumsangaben */
+const LOC = () => ({ en: 'en-GB', es: 'es-ES' })[I18N.sprache] || 'de-DE';
+function i18nDom(root) {
+  root = root || document.documentElement;
+  const tr = (alt, setzen) => {           // alt: deutscher Originaltext (bleibt für einen Sprachwechsel gemerkt)
+    const k = alt.trim();
+    if (k && Object.prototype.hasOwnProperty.call(I18N.t, k) || k && I18N.sprache === 'de') setzen(alt.replace(k, t(k)));
+  };
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) {
+    if (/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode && n.parentNode.nodeName)) continue;
+    if (n.__de == null) n.__de = n.nodeValue;
+    tr(n.__de, v => { if (n.nodeValue !== v) n.nodeValue = v; });
+  }
+  root.querySelectorAll('[title],[placeholder],[data-tip],[aria-label]').forEach(el => {
+    el.__de = el.__de || {};
+    for (const a of ['title', 'placeholder', 'data-tip', 'aria-label']) {
+      if (!el.hasAttribute(a)) continue;
+      if (el.__de[a] == null) el.__de[a] = el.getAttribute(a);
+      tr(el.__de[a], v => el.setAttribute(a, v));
+    }
+  });
+}
+async function i18nLaden() {
+  try {
+    const d = await (await fetch('/api/i18n')).json();
+    if (d && d.t && typeof d.t === 'object') { I18N.sprache = d.sprache || 'de'; I18N.t = d.t; }
+  } catch {}
+  document.documentElement.lang = I18N.sprache;
+  i18nDom();
+}
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const api = (u, b) => fetch(u, b ? { method: 'POST', body: JSON.stringify(b) } : undefined).then(r => r.json());
+const ICON = { laeuft: '⏳', wartet: '❓', fehler: '✖' };
+
+/* ------------------------------------------------------------ Tabs: Monitor + je Chat ein Rahmen */
+const tabs = [];            // {id ('monitor' | chat-id), titel, status, frame}
+let aktiv = 'monitor';
+function speichern() { try { localStorage.setItem('web-tabs', JSON.stringify({ chats: tabs.filter(t => t.id !== 'monitor').map(t => t.id), aktiv })); } catch {} }
+function tabAuf(id, aktivieren = true) {
+  let tab = tabs.find(x => x.id === id);
+  if (!tab) {
+    const f = document.createElement('iframe');
+    f.src = id === 'monitor' ? '/monitor' : '/chat?chat=' + encodeURIComponent(id);
+    f.title = id;
+    $('rahmen').appendChild(f);
+    tab = { id, titel: id === 'monitor' ? t('Übersicht') : 'Chat', status: '', frame: f };
+    tabs.push(tab);
+  }
+  if (aktivieren) aktiv = id;
+  zeichnen(); speichern();
+}
+function tabZu(id) {
+  const i = tabs.findIndex(x => x.id === id);
+  if (i < 0 || id === 'monitor') return;
+  tabs[i].frame.remove(); tabs.splice(i, 1);
+  if (aktiv === id) aktiv = (tabs[i] || tabs[i - 1] || tabs[0]).id;
+  zeichnen(); speichern();
+}
+function zeichnen() {
+  $('tabs').innerHTML = tabs.map(t => `<button class="tab${t.id === aktiv ? ' on' : ''}" data-id="${esc(t.id)}" title="${esc(t.titel)}">
+    ${t.id === 'monitor' ? '◉' : `<span class="dot ${esc(t.status)}"></span>`}<span class="t">${esc(t.titel)}</span>${t.id === 'monitor' ? '' : '<span class="x" data-zu="1">✕</span>'}</button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = ev => { if (ev.target.dataset.zu) tabZu(b.dataset.id); else tabAuf(b.dataset.id); });
+  tabs.forEach(t => t.frame.classList.toggle('on', t.id === aktiv));
+  const on = $('tabs').querySelector('.on'); on && on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  titelSetzen();
+}
+let wartendGesamt = 0;
+function titelSetzen() { const tab = tabs.find(x => x.id === aktiv); document.title = (wartendGesamt ? `(${wartendGesamt}) ` : '') + (tab && tab.id !== 'monitor' ? tab.titel + ' – ' : '') + 'Autonomic Agent Overview'; }
+
+/* ------------------------------------------------------------ Nachrichten aus den Seiten (statt VS-Code-Brücke) */
+window.webNachricht = (m, quelle) => {
+  const t = tabs.find(x => x.frame.contentWindow === quelle);
+  switch (m.type) {
+    case 'chatOeffnen': return tabAuf(String(m.id));
+    case 'chatNeu': return dialogNeu();
+    case 'chatFortsetzen': return m.id ? fortsetzen(String(m.id)) : dialogFortsetzen();
+    case 'titel': if (t) { t.titel = m.titel || 'Chat'; t.status = m.status || ''; zeichnen(); } return;
+    case 'diff': return zeigeDiff(m.roh, !!m.vorschau);
+    case 'datei': return zeigeDatei(m.pfad, m.cwd, m.zeile);
+  }
+};
+
+/* ------------------------------------------------------------ Dialoge */
+function dialog(titel, html, gross = false) {
+  $('dlgT').textContent = titel; $('dlgB').innerHTML = html;
+  $('dlg').classList.toggle('gross', gross);
+  if (!$('dlg').open) $('dlg').showModal();
+  return $('dlgB');
+}
+$('dlgZu').onclick = () => $('dlg').close();
+$('dlg').addEventListener('click', ev => { if (ev.target === $('dlg')) $('dlg').close(); });
+
+async function dialogNeu() {
+  const b = dialog(t('Neuer Chat: Arbeitsordner'), `<input class="suche" id="ordner" placeholder="${esc(t('Ordner, z. B. /home/agent/work'))}"><div id="ordnerListe" class="hinweis">${t('Lade zuletzt benutzte Ordner…')}</div>`);
+  const ordner = b.querySelector('#ordner');
+  const los = async pfad => {
+    const r = await api('/chat/neu', { cwd: pfad }).catch(e => ({ fehler: String(e) }));
+    if (!r.ok) return alert(t('Neuer Chat: {fehler}', { fehler: r.fehler || t('fehlgeschlagen') }));
+    $('dlg').close(); tabAuf(r.id);
+  };
+  ordner.onkeydown = ev => { if (ev.key === 'Enter' && ordner.value.trim()) los(ordner.value.trim()); };
+  ordner.focus();
+  const liste = await api('/chat/verlauf?limit=80').catch(() => []);
+  const cwds = [...new Set(['/home/agent/work', ...liste.map(s => s.cwd).filter(Boolean)])];
+  b.querySelector('#ordnerListe').innerHTML = cwds.map(c => `<button class="eintrag" data-c="${esc(c)}"><b>${esc(c.split('/').pop() || c)}</b><div class="u">${esc(c)}</div></button>`).join('');
+  b.querySelectorAll('[data-c]').forEach(x => x.onclick = () => los(x.dataset.c));
+}
+
+async function dialogFortsetzen() {
+  const b = dialog(t('Claude-Code-Sitzung fortsetzen'), `<input class="suche" id="such" placeholder="${esc(t('Suchen …'))}"><div id="sl" class="hinweis">${t('Lade…')}</div>`);
+  const liste = await api('/chat/verlauf?limit=150').catch(() => []);
+  const zeigen = q => {
+    const l = liste.filter(s => !q || (s.titel + ' ' + s.cwd).toLowerCase().includes(q.toLowerCase())).slice(0, 80);
+    b.querySelector('#sl').innerHTML = l.map(s => `<button class="eintrag" data-id="${s.id}"><b>${s.offen ? '💬 ' : ''}${esc(s.titel)}</b>
+      <div class="u">${new Date(s.geaendert).toLocaleString(LOC())} · ${esc(s.cwd || '')}</div></button>`).join('') || '–';
+    b.querySelectorAll('[data-id]').forEach(x => x.onclick = () => fortsetzen(x.dataset.id));
+  };
+  b.querySelector('#such').oninput = e => zeigen(e.target.value);
+  b.querySelector('#such').focus();
+  zeigen('');
+}
+async function fortsetzen(id) {
+  const r = await api('/chat/oeffnen', { id }).catch(e => ({ fehler: String(e) }));
+  if (!r.ok) return alert(t('Fortsetzen: {fehler}', { fehler: r.fehler || t('fehlgeschlagen') }));
+  if ($('dlg').open) $('dlg').close();
+  tabAuf(id);
+}
+$('neu').onclick = dialogNeu;
+$('fort').onclick = dialogFortsetzen;
+$('ab').onclick = () => { if (confirm(t('Abmelden?'))) location.href = '/web/abmelden'; };
+
+/* ------------------------------------------------------------ Datei- und Diff-Ansicht */
+const datei = async pfad => { const r = await api('/web/datei?pfad=' + encodeURIComponent(pfad)).catch(e => ({ ok: false, fehler: String(e) })); return r.ok ? r.inhalt : null; };
+
+async function zeigeDatei(pfad, cwd, zeile) {
+  if (!pfad) return;
+  const abs = pfad.startsWith('/') ? pfad : (cwd || '/home/agent/work').replace(/\/$/, '') + '/' + pfad;
+  const b = dialog(abs, `<div class="hinweis" style="padding:12px">${t('Lade…')}</div>`, true);
+  const r = await api('/web/datei?pfad=' + encodeURIComponent(abs)).catch(e => ({ ok: false, fehler: String(e) }));
+  if (!r.ok) { b.innerHTML = `<div class="hinweis" style="padding:12px">${esc(t(r.fehler || ''))}</div>`; return; }
+  b.innerHTML = '<div class="zeilen">' + r.inhalt.split('\n').map((z, i) => `<div class="${i + 1 === zeile ? 'ziel' : ''}"><span class="n">${i + 1}</span><span class="c">${esc(z)}</span></div>`).join('') + '</div>';
+  if (zeile > 0) { const z = b.querySelector('.ziel'); z && z.scrollIntoView({ block: 'center' }); }
+}
+
+// Zeilen-Diff (LCS); bei sehr großen Dateien nur Ausschnitt um die Änderung
+function diffZeilen(a, b) {
+  let s = 0; while (s < a.length && s < b.length && a[s] === b[s]) s++;
+  let e = 0; while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++;
+  const A = a.slice(s, a.length - e), B = b.slice(s, b.length - e), out = [];
+  for (let i = 0; i < s; i++) out.push([' ', a[i], i + 1, i + 1]);
+  if (A.length * B.length > 4_000_000) {
+    A.forEach((z, i) => out.push(['-', z, s + i + 1, null])); B.forEach((z, j) => out.push(['+', z, null, s + j + 1]));
+  } else {
+    const n = A.length, m = B.length, L = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    let i = 0, j = 0;
+    while (i < n || j < m) {
+      if (i < n && j < m && A[i] === B[j]) { out.push([' ', A[i], s + i + 1, s + j + 1]); i++; j++; }
+      else if (j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])) { out.push(['+', B[j], null, s + j + 1]); j++; }
+      else { out.push(['-', A[i], s + i + 1, null]); i++; }
+    }
+  }
+  for (let k = e; k > 0; k--) out.push([' ', a[a.length - k], a.length - k + 1, b.length - k + 1]);
+  return out;
+}
+function diffHtml(links, rechts) {
+  const z = s => s === '' ? [] : s.split('\n');
+  const d = diffZeilen(z(links), z(rechts));
+  const zeige = d.map((x, i) => x[0] !== ' ' || d.slice(Math.max(0, i - 3), i + 4).some(y => y[0] !== ' '));
+  let html = '', weg = 0;
+  d.forEach((x, i) => {
+    if (!zeige[i]) { weg++; return; }
+    if (weg) { html += `<div class="lk2">${t('… {n} unveränderte Zeilen …', { n: weg })}</div>`; weg = 0; }
+    html += `<div class="${x[0] === '+' ? 'plus' : x[0] === '-' ? 'minus' : ''}"><span class="n">${x[2] ?? ''}</span><span class="n">${x[3] ?? ''}</span><span class="c">${x[0]} ${esc(x[1])}</span></div>`;
+  });
+  if (weg) html += `<div class="lk2">${t('… {n} unveränderte Zeilen …', { n: weg })}</div>`;
+  return `<div class="zeilen">${html || `<div class="lk2">${t('keine Unterschiede')}</div>`}</div>`;
+}
+async function zeigeDiff(roh, vorschau) {
+  if (!roh || !roh.datei) return;
+  const name = roh.datei.split('/').pop();
+  const b = dialog(name, `<div class="hinweis" style="padding:12px">${t('Lade…')}</div>`, true);
+  const jetzt = await datei(roh.datei);
+  let links, rechts, titel;
+  const ersetze = (t, a, c) => roh.alle ? t.split(a).join(c) : t.replace(a, () => c);
+  if (roh.art === 'edit') {
+    if (vorschau && jetzt != null && jetzt.includes(roh.alt)) { links = jetzt; rechts = ersetze(jetzt, roh.alt, roh.neu); titel = t('geplante Änderung'); }
+    else if (!vorschau && jetzt != null && roh.neu && jetzt.includes(roh.neu)) { rechts = jetzt; links = ersetze(jetzt, roh.neu, roh.alt); titel = t('Änderung'); }
+    else { links = roh.alt; rechts = roh.neu; titel = t('Ausschnitt'); }
+  } else { links = vorschau ? (jetzt || '') : ''; rechts = roh.neu; titel = vorschau ? (jetzt == null ? t('neue Datei') : t('wird überschrieben')) : t('geschrieben'); }
+  $('dlgT').textContent = `${name} (${titel}) · ${roh.datei}`;
+  b.innerHTML = diffHtml(links, rechts);
+}
+
+/* ------------------------------------------------------------ Hinweise: Browser-Benachrichtigungen, Zähler im Titel */
+const kannMelden = () => 'Notification' in window && Notification.permission === 'granted';
+function glocke() { $('glocke').textContent = kannMelden() ? '🔔' : '🔕'; }
+$('glocke').onclick = async () => {
+  if (!('Notification' in window)) return alert(t('Dieser Browser unterstützt keine Benachrichtigungen.'));
+  if (Notification.permission !== 'granted') await Notification.requestPermission();
+  glocke();
+};
+glocke();
+let vorher = null;
+function melden(s, text) {
+  const sieht = !document.hidden && aktiv === s.id;
+  if (sieht) return;
+  if (kannMelden()) {
+    const n = new Notification('Claude-Chat: ' + (s.titel || t('Sitzung')), { body: text, tag: s.id, icon: '/web/icon.svg' });
+    n.onclick = () => { window.focus(); tabAuf(s.id); n.close(); };
+  }
+}
+function ereignisse() {
+  const es = new EventSource('/chat/ereignisse');
+  es.onmessage = m => {
+    let st; try { st = JSON.parse(m.data); } catch { return; }
+    wartendGesamt = st.sitzungen.filter(s => s.wartet).length;
+    for (const s of st.sitzungen) {
+      const tab = tabs.find(x => x.id === s.id);
+      if (tab) { tab.titel = s.titel || tab.titel; tab.status = s.status; }
+      const v = vorher && vorher.get(s.id);
+      if (v) {
+        if (s.wartet && !v.wartet) melden(s, t('Wartet auf dich: {text}', { text: s.wartetText || '' }));
+        else if (v.status === 'laeuft' && s.status === 'bereit') melden(s, t('Fertig.'));
+        else if (v.status !== 'fehler' && s.status === 'fehler') melden(s, t('Fehler, bitte ansehen.'));
+      }
+    }
+    vorher = new Map(st.sitzungen.map(s => [s.id, { status: s.status, wartet: s.wartet }]));
+    zeichnen();
+  };
+  es.onerror = () => { es.close(); setTimeout(ereignisse, 3000); };
+}
+
+/* ------------------------------------------------------------ Start */
+let gemerkt = {};
+try { gemerkt = JSON.parse(localStorage.getItem('web-tabs') || '{}'); } catch {}
+// Rechte des angemeldeten Benutzers: Chat (Shell als admin) nur für Admins – sonst nur die Übersicht.
+const rechteLaden = () => fetch('/api/rechte').then(r => r.json()).catch(() => ({ admin: false }));
+Promise.all([i18nLaden(), rechteLaden()]).then(([, rechte]) => {
+  const admin = rechte && rechte.admin === true;
+  if (!admin) ['neu', 'fort', 'glocke'].forEach(id => $(id).hidden = true);
+  if (rechte && rechte.name) $('ab').title = t('Abmelden ({name})', { name: rechte.name });
+  tabAuf('monitor', false);
+  if (admin) (gemerkt.chats || []).forEach(id => tabAuf(id, false));
+  aktiv = tabs.some(x => x.id === gemerkt.aktiv) ? gemerkt.aktiv : 'monitor';
+  zeichnen(); speichern();
+  if (admin) ereignisse();
+});
+</script>
+</body>
+</html>

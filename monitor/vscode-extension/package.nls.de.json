@@ -1,0 +1,14 @@
+{
+  "displayName": "Autonomic Agent Overview",
+  "description": "Zeigt live, woran Claude Code gerade arbeitet, und bietet einen Claude-Chat, der auch im Abo-Limit funktioniert.",
+  "viewContainer.title": "Autonomic Agent Overview",
+  "view.name": "Live",
+  "command.reload": "Neu laden",
+  "command.openTab": "Im Editor öffnen",
+  "command.chatNeu": "Neuer Claude-Chat",
+  "command.chatFortsetzen": "Claude-Code-Sitzung im Chat fortsetzen",
+  "command.chatWaehlen": "Claude-Chats anzeigen",
+  "category": "Autonomic Agent Overview",
+  "configuration.title": "Autonomic Agent Overview",
+  "configuration.port": "Port des Servers der Übersicht"
+}

@@ -1,0 +1,624 @@
+#!/usr/bin/env bash
+# Richtet eine agentic-dev-machine ein (Ubuntu 24.04+). Idempotent – jeder Teil kann erneut gestartet werden.
+# Üblicherweise ruft einrichtung/neue-maschine.sh (auf deinem Laptop) alle Teile der Reihe nach auf.
+#
+#   sudo bash rechner-einrichten system --admin <admin> [--ohne-sprache] [--extras gcloud,tofu,postgres]   # 1. root: System, Benutzer, Werkzeuge
+#   rechner-einrichten anmelden [--tracker ado|linear]  # 2. Admin, geführt: GitHub, Tracker (ADO oder Linear+GitHub), Claude, Codex, Telegram
+#   rechner-einrichten verbinden --rechner <name> [--kanal stabil|vorab] [--org <ado-org>] [--ohne-monitor]
+#                                                        # 3. Admin: Rechner-Konfiguration, Selbst-Update, Dienste, erste Version
+#   rechner-einrichten pruefen                           # 4. Checkliste
+#   sudo bash rechner-einrichten sandbox                 # Codex-Sandbox (bubblewrap + AppArmor), in „system“ enthalten
+set -euo pipefail
+TEIL="${1:-}"; shift || true
+ADMIN=""; RECHNER=""; KANAL="stabil"; SPRACHE=1; EXTRAS=""; AGENT=agent; AGENT_NAME=""
+ORG=""; MONITOR=ja; VERSION=""; TRACKER="${TRACKER:-}"; ARBEITSPLATZ=nein
+REPO_URL="${REPO_URL:-https://github.com/bee-pilot-io/agentic-dev-machine.git}"
+NVM_VERSION=v0.40.3
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --admin) ADMIN="$2"; shift 2 ;;
+    --rechner) RECHNER="$2"; shift 2 ;;
+    --kanal) KANAL="$2"; shift 2 ;;
+    --agent-name) AGENT_NAME="$2"; shift 2 ;;
+    --org) ORG="$2"; shift 2 ;;                        # ADO-Organisation der Projekte dieses Rechners
+    --repo-url) REPO_URL="$2"; shift 2 ;;              # Monorepo (GitHub-URL oder lokaler Pfad, z. B. für Tests)
+    --version) VERSION="$2"; shift 2 ;;                # erste Installation genau dieser Version (Standard: neueste im Kanal)
+    --ohne-monitor) MONITOR=nein; shift ;;
+    --tracker) TRACKER="$2"; shift 2 ;;               # ado | linear (sonst Frage in „anmelden“)
+    --ohne-sprache) SPRACHE=0; shift ;;
+    --arbeitsplatz) ARBEITSPLATZ=ja; shift ;;         # vorhandener Arbeitsrechner: keine Firewall, kein Komplett-Update, kein Swap
+    --extras) EXTRAS="$2"; shift 2 ;;   # projektspezifisch, kommagetrennt: gcloud,tofu,postgres
+    *) echo "Unbekannt: $1"; exit 2 ;;
+  esac
+done
+HIER=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+. "$HIER/fortschritt.sh"                              # laeuft "Text" befehl… – Live-Zeile statt stiller Wartezeit
+cd /   # neutrales Arbeitsverzeichnis: Befehle als Agent-Benutzer dürfen den Aufrufordner (z. B. ~/…) nicht lesen
+ANMELDUNG=~/.config/agent-host/anmeldung.env          # Ergebnisse von „anmelden“ (ohne Geheimnisse): ORG, CHAT_ID
+TRACKER_CLI="$TRACKER"; [ -f "$ANMELDUNG" ] && . "$ANMELDUNG"; TRACKER="${TRACKER_CLI:-${TRACKER:-}}"   # Kommandozeile gewinnt
+ORG="${ORG:-${ADO_ORG:-}}"
+schritt() { echo; echo "━━ $*"; }
+frage() { local a; read -r -p "   $1 " a; echo "$a"; }                 # sichtbare Eingabe
+geheim() { local a; read -r -s -p "   $1 " a; echo >&2; echo "$a"; }  # verdeckte Eingabe
+ja() { local a; read -r -p "   $1 [J/n] " a; [ -z "$a" ] || [[ "$a" =~ ^[JjYy] ]]; }
+merken() {  # <SCHLÜSSEL> <wert> → anmeldung.env
+  mkdir -p "$(dirname "$ANMELDUNG")"; touch "$ANMELDUNG"
+  grep -v "^$1=" "$ANMELDUNG" > "$ANMELDUNG.neu" || true; echo "$1=$2" >> "$ANMELDUNG.neu"; mv "$ANMELDUNG.neu" "$ANMELDUNG"
+}
+# Geheimnisse nie in Prozess-Argumenten (/proc/<pid>/cmdline ist für alle lesbar): curl-Konfiguration über stdin
+gh_api() {  # <pfad> → 0, wenn GitHub mit dem Token aus ~/.config/github/token antwortet
+  printf 'header = "Authorization: Bearer %s"\nurl = "https://api.github.com%s"\n' "$(cat ~/.config/github/token 2>/dev/null)" "$1" \
+    | curl -fsS -o /dev/null -K - 2>/dev/null
+}
+ado_api() {  # <pat> <org> → JSON von connectionData
+  printf 'user = ":%s"\nurl = "https://dev.azure.com/%s/_apis/connectionData"\n' "$1" "$2" | curl -fsS -K - 2>/dev/null
+}
+tg_api() {  # <token> <methode> [daten-zeilen] → JSON
+  # if statt „[ … ] && …“: sonst liefert der Block ohne 3. Argument 1, und mit pipefail scheitert jede Prüfung
+  { printf 'url = "https://api.telegram.org/bot%s/%s"\n' "$1" "$2"; if [ -n "${3:-}" ]; then printf '%s\n' "$3"; fi; } | curl -fsS -K - 2>/dev/null
+}
+gh_repo() { python3 -c "import re,sys; m=re.search(r'github\.com[:/]([^/]+)/([^/.]+)', sys.argv[1]); print(f'{m[1]}/{m[2]}' if m else '')" "$REPO_URL"; }
+# ═════════════════════════════════════════════════════════════════ 1. SYSTEM (root)
+teil_system() {
+  [ "$(id -u)" = 0 ] || { echo "Bitte als root bzw. mit sudo"; exit 1; }
+  [ -n "$ADMIN" ] || { echo "--admin <name> fehlt"; exit 2; }
+  export DEBIAN_FRONTEND=noninteractive
+
+  schritt "Pakete und Sicherheitsupdates"
+  command -v cloud-init >/dev/null && cloud-init status --wait >/dev/null 2>&1 || true   # frischer Droplet: erst cloud-init
+  echo 'DPkg::Lock::Timeout "600";' > /etc/apt/apt.conf.d/90-agentic-warten   # unattended-upgrades hält evtl. die Sperre
+  laeuft "Paketlisten aktualisieren" apt-get update || exit 1
+  if [ "$ARBEITSPLATZ" != ja ]; then        # Arbeitsrechner: nur Fehlendes nachinstallieren, kein Komplett-Update
+    laeuft "Sicherheitsupdates einspielen" apt-get -y upgrade || exit 1
+  fi
+  paket() { laeuft "Pakete: $*" apt-get -y install "$@" || exit 1; }   # Live-Zeile; bei Fehler die Meldung von apt
+  paket git curl jq unzip build-essential ca-certificates gnupg python3-yaml python3-venv acl
+  # Docker nur installieren, wenn keins da ist – ein vorhandenes (z. B. docker-ce von docker.com) bleibt unangetastet.
+  # (27.11.: Ubuntus docker.io/docker-compose-v2 neben docker-ce ließ apt docker-ce entfernen.)
+  if command -v docker >/dev/null 2>&1 || dpkg-query -W -f='${Status}' docker-ce 2>/dev/null | grep -q 'ok installed'; then
+    echo "   Docker vorhanden ($(docker --version 2>/dev/null | cut -d, -f1)) – bleibt, wie es ist"
+    docker compose version >/dev/null 2>&1 || echo "   Hinweis: „docker compose“ fehlt – bitte zum vorhandenen Docker passend nachinstallieren"
+  else
+    paket docker.io docker-compose-v2
+  fi
+  [ "$ARBEITSPLATZ" = ja ] || paket ufw unattended-upgrades
+  extra() { case ",$EXTRAS," in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
+  if extra postgres; then paket postgresql-client; fi
+  teil_sandbox
+  if [ "$ARBEITSPLATZ" != ja ]; then
+    dpkg-reconfigure -f noninteractive unattended-upgrades >/dev/null 2>&1 || true
+    timedatectl set-timezone Europe/Berlin 2>/dev/null || true
+  fi
+
+  if extra gcloud && ! command -v gcloud >/dev/null; then
+    schritt "Extra: Google Cloud CLI (offizielles apt-Repository)"
+    laeuft "Google Cloud CLI installieren" bash -c 'set -e
+      curl -fsSL https://packages.cloud.google.com/apt/doc/apt-key.gpg | gpg --dearmor --yes -o /usr/share/keyrings/cloud.google.gpg
+      echo "deb [signed-by=/usr/share/keyrings/cloud.google.gpg] https://packages.cloud.google.com/apt cloud-sdk main" > /etc/apt/sources.list.d/google-cloud-sdk.list
+      apt-get update && apt-get -y install google-cloud-cli' || exit 1
+  fi
+
+  if [ "$ARBEITSPLATZ" = ja ]; then
+    schritt "Arbeitsrechner: Firewall, Systemupdates und Swap bleiben, wie sie sind"
+  else
+    schritt "Firewall: eingehend nur SSH"
+    ufw allow OpenSSH >/dev/null; ufw --force enable >/dev/null; ufw status | head -3
+
+    schritt "Swap (8 GB, falls keiner vorhanden)"
+    if ! swapon --show | grep -q .; then
+      fallocate -l 8G /swapfile && chmod 600 /swapfile && mkswap -q /swapfile && swapon /swapfile
+      grep -q /swapfile /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+    fi; swapon --show
+  fi
+
+  schritt "Admin-Benutzer $ADMIN"
+  id "$ADMIN" >/dev/null 2>&1 || adduser --disabled-password --gecos "" $(getent group "$ADMIN" >/dev/null && echo --ingroup "$ADMIN") "$ADMIN" >/dev/null
+  usermod -aG sudo,docker "$ADMIN"
+  if [ -f /root/.ssh/authorized_keys ] && [ ! -f "/home/$ADMIN/.ssh/authorized_keys" ]; then
+    install -d -m 700 -o "$ADMIN" -g "$ADMIN" "/home/$ADMIN/.ssh"
+    install -m 600 -o "$ADMIN" -g "$ADMIN" /root/.ssh/authorized_keys "/home/$ADMIN/.ssh/authorized_keys"
+  fi
+  loginctl enable-linger "$ADMIN"
+
+  schritt "Agent-Benutzer $AGENT (ohne sudo)"
+  id "$AGENT" >/dev/null 2>&1 || adduser --disabled-password --gecos "" $(getent group "$AGENT" >/dev/null && echo --ingroup "$AGENT") "$AGENT" >/dev/null
+  usermod -aG docker "$AGENT"; loginctl enable-linger "$AGENT"
+  echo "$ADMIN ALL=($AGENT) NOPASSWD: ALL" > "/etc/sudoers.d/$ADMIN-als-$AGENT"; chmod 440 "/etc/sudoers.d/$ADMIN-als-$AGENT"
+  # Admin darf Arbeitsordner und Protokolle des Agenten lesen (z. B. in VS Code), nicht aber dessen Zugangsdaten
+  paket acl
+  install -d -o "$AGENT" -g "$AGENT" "/home/$AGENT/work" "/home/$AGENT/logs" "/home/$AGENT/agent-host" \
+    "/home/$AGENT/agent-host/state" "/home/$AGENT/agent-host/journal"
+  setfacl -m "u:$ADMIN:rx" "/home/$AGENT" "/home/$AGENT/agent-host"
+  # Lesen für den Admin (Claude Monitor, VS Code): Arbeitsordner, Protokolle, Zustand und Journal – nie Zugangsdaten
+  for d in "/home/$AGENT/work" "/home/$AGENT/logs" "/home/$AGENT/agent-host/state" "/home/$AGENT/agent-host/journal"; do
+    setfacl -R -m "u:$ADMIN:rX" "$d"; setfacl -R -d -m "u:$ADMIN:rX" "$d"
+  done
+  visudo -c >/dev/null
+
+  schritt "VS Code CLI (Remote Tunnel)"
+  if command -v code >/dev/null; then
+    echo "   vorhanden: $(command -v code)"   # nicht als root aufrufen – VS Code Desktop verweigert das
+  else
+    laeuft "VS Code CLI laden" bash -c 'set -e; T=$(mktemp -d)
+      curl -fSL --progress-bar -o "$T/code.tgz" "https://code.visualstudio.com/sha/download?build=stable&os=cli-alpine-x64"
+      tar -xzf "$T/code.tgz" -C /usr/local/bin code && rm -rf "$T"' || exit 1
+    /usr/local/bin/code --version 2>/dev/null | head -1 || true
+  fi
+
+  schritt "Werkzeuge für Admin und Agent (Node 24, pnpm, Claude Code, Codex${EXTRAS:+, Extras: $EXTRAS})"
+  for U in "$ADMIN" "$AGENT"; do
+    { declare -f laeuft; cat <<'EOS'
+set -e; cd ~
+echo "   ── $(whoami)"
+[ -d ~/.nvm ] || laeuft "nvm installieren" bash -c "curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/$1/install.sh | bash"
+export NVM_DIR=~/.nvm; . ~/.nvm/nvm.sh
+laeuft "Node 24 installieren" nvm install 24 || exit 1
+nvm use 24 >/dev/null && nvm alias default 24 >/dev/null     # lief im Hintergrund – diese Shell jetzt umschalten
+laeuft "corepack (pnpm)" npm i -g corepack@0.36.0 || echo "     Hinweis: corepack nicht aktualisiert"
+laeuft "Claude Code installieren" npm i -g @anthropic-ai/claude-code || echo "     Hinweis: Claude Code nicht aktualisiert"
+laeuft "Codex installieren" npm i -g @openai/codex || echo "     Hinweis: Codex nicht aktualisiert"
+corepack enable pnpm 2>/dev/null || echo "   Hinweis: pnpm bleibt wie vorhanden ($(whoami))"
+grep -q NVM_DIR ~/.profile || echo 'export NVM_DIR="$HOME/.nvm"; [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"' >> ~/.profile
+grep -q 'HOME/.local/bin' ~/.profile || echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.profile
+mkdir -p ~/.local/bin
+if [[ ",$2," == *,tofu,* ]] && ! command -v tofu >/dev/null && [ ! -x ~/.local/bin/tofu ]; then
+  V=$(curl -fsSL https://api.github.com/repos/opentofu/opentofu/releases/latest | python3 -c 'import sys,json;print(json.load(sys.stdin)["tag_name"].lstrip("v"))')
+  T=$(mktemp -d); curl -fsSL -o $T/t.tgz "https://github.com/opentofu/opentofu/releases/download/v$V/tofu_${V}_linux_amd64.tar.gz"
+  tar -xzf $T/t.tgz -C $T tofu && install -m 755 $T/tofu ~/.local/bin/tofu; rm -rf $T
+fi
+echo "$(whoami): node $(node -v), claude $(claude --version 2>/dev/null | cut -d' ' -f1), codex $(codex --version 2>/dev/null | tail -1)"
+EOS
+    } | sudo -u "$U" -H bash -s "$NVM_VERSION" "$EXTRAS"
+  done
+
+  if [ "$SPRACHE" = 1 ]; then
+    schritt "Spracherkennung für Telegram (lokal, faster-whisper)"
+    { declare -f laeuft; cat <<'EOS'
+set -e; cd ~; mkdir -p ~/.local/bin ~/agent-host
+[ -x ~/.local/bin/uv ] || laeuft "uv installieren" bash -c "curl -fsSL https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=$HOME/.local/bin sh"
+[ -x ~/agent-host/venv/bin/python ] || laeuft "Python 3.12 für die Spracherkennung" ~/.local/bin/uv venv --python 3.12 ~/agent-host/venv
+VIRTUAL_ENV=~/agent-host/venv laeuft "faster-whisper laden (~1 GB, einige Minuten)" ~/.local/bin/uv pip install "faster-whisper==1.2.1" "av==15.1.0"
+echo "   faster-whisper bereit"
+EOS
+    } | sudo -u "$AGENT" -H bash -s
+  fi
+
+  schritt "Teil 1 fertig. Weiter als $ADMIN: rechner-einrichten anmelden, danach verbinden"
+  echo "   (neue-maschine.sh macht das automatisch weiter)"
+}
+
+
+# ═════════════════════════════════════════════════════════════════ 2. ANMELDEN (Admin, geführt)
+# Jede Anmeldung wird geprüft; was schon funktioniert, wird übersprungen (erneut: Frage mit „n“ beantworten → neu).
+anmelden_linear() {
+  linear_ok() { printf '{"query":"{ viewer { id name email } }"}' | curl -fsS -K <(printf 'header = "Authorization: %s"\nheader = "Content-Type: application/json"\nurl = "https://api.linear.app/graphql"\n' "$1") -d @- 2>/dev/null | grep -q '"viewer"'; }
+  agent_datei() { sudo -n -u "$AGENT" -H bash -c "cat $1 2>/dev/null"; }
+  ghu_ok() { printf 'header = "Authorization: Bearer %s"\nurl = "https://api.github.com/user"\n' "$1" | curl -fsS -o /dev/null -K - 2>/dev/null; }
+  if [ -n "$(agent_datei ~/.config/linear/api_key)" ] && linear_ok "$(agent_datei ~/.config/linear/api_key)" && ja "Linear-Zugang des Agenten gültig – behalten?"; then :; else
+    echo "   Lege in Linear ein eigenes Mitglied für den Agenten an (z. B. agent@<domain>), melde dich damit an und erzeuge"
+    echo "   einen persönlichen API-Key: Linear → Settings → Account → Security & access → Personal API keys."
+    echo "   (Mit deinem eigenen Key geht es auch – dann erscheinen die Kommentare des Agenten unter deinem Namen.)"
+    while :; do
+      k=$(geheim "Linear-API-Key des Agenten (verdeckt):")
+      if linear_ok "$k"; then printf '%s\n' "$k" | sudo -n -u "$AGENT" -H bash -c 'umask 077; mkdir -p ~/.config/linear; cat > ~/.config/linear/api_key'; echo "   ✓"; break; fi
+      echo "   ✗ Linear nimmt den Key nicht an – bitte erneut."
+    done
+  fi
+  if [ -n "$(agent_datei ~/.config/github/agent_token)" ] && ghu_ok "$(agent_datei ~/.config/github/agent_token)" && ja "GitHub-Zugang des Agenten gültig – behalten?"; then :; else
+    echo "   GitHub-Token des Agenten für die PRODUKT-Repos (nicht für dieses Maschinen-Repo): am besten ein eigenes"
+    echo "   GitHub-Konto für den Agenten, Fine-grained Token: https://github.com/settings/personal-access-tokens/new"
+    echo "     Repository access: die Produkt-Repos · Permissions: Contents, Pull requests, Commit statuses = Read and write"
+    while :; do
+      t=$(geheim "GitHub-Token des Agenten (verdeckt):")
+      if ghu_ok "$t"; then printf '%s\n' "$t" | sudo -n -u "$AGENT" -H bash -c 'umask 077; mkdir -p ~/.config/github; cat > ~/.config/github/agent_token'; echo "   ✓"; break; fi
+      echo "   ✗ GitHub nimmt den Token nicht an – bitte erneut."
+    done
+  fi
+  [ -n "${GITHUB_OWNER:-}" ] || GITHUB_OWNER=$(frage "GitHub-Organisation bzw. -Konto der Produkt-Repos:")
+  merken GITHUB_OWNER "$GITHUB_OWNER"
+}
+
+teil_anmelden() {
+  [ "$(id -u)" != 0 ] || { echo "Bitte als Admin-Benutzer (nicht root)"; exit 1; }
+  mkdir -p ~/.config/github ~/.config/ado; chmod 700 ~/.config/github ~/.config/ado
+
+  schritt "1/6 GitHub: Zugriff auf $(gh_repo) (Code und Updates)"
+  local repo oeffentlich=""; repo=$(gh_repo)
+  gh_ok() { [ -s ~/.config/github/token ] && gh_api "/repos/$repo"; }
+  # Öffentliches Repo: Code und Updates ohne Anmeldung. Ein Token braucht es dann nur noch für „Prozess-Lernen“
+  # (die Maschine schlägt Verbesserungen am Regelwerk als Pull Request vor).
+  [ -n "$repo" ] && curl -fsS "https://api.github.com/repos/$repo" 2>/dev/null | grep -q '"private": *false' && oeffentlich=1
+  if [ -n "$repo" ] && gh_ok && ja "Token vorhanden und gültig – behalten?"; then :;
+  elif [ -n "$repo" ]; then
+    [ -n "$oeffentlich" ] && echo "   $repo ist öffentlich: Updates kommen ohne Token. Mit Token kann die Maschine zusätzlich
+   Verbesserungen am Regelwerk als Pull Request vorschlagen (Prozess-Lernen). Leer lassen = ohne Token."
+    echo "   Lege einen Fine-grained Token an: https://github.com/settings/personal-access-tokens/new"
+    echo "     Resource owner: ${repo%%/*} · Repository access: Only select → ${repo#*/}"
+    echo "     Permissions: Contents = Read and write, Pull requests = Read and write (Metadata = Read automatisch)"
+    echo "     Schütze main und die Versions-Tags im Repo – die Maschine soll nur Branches pushen und PRs öffnen."
+    while :; do
+      tok=$(geheim "Token (Eingabe verdeckt${oeffentlich:+, leer = ohne}):")
+      if [ -z "$tok" ] && [ -n "$oeffentlich" ]; then rm -f ~/.config/github/token; echo "   ✓ ohne Token (Prozess-Lernen-PRs aus)"; break; fi
+      (umask 077; printf '%s\n' "$tok" > ~/.config/github/token)
+      gh_ok && { echo "   ✓ Zugriff auf $repo"; break; }
+      echo "   ✗ GitHub nimmt den Token für $repo nicht an – bitte erneut."
+    done
+  fi
+  # Anmeldedaten für git nur mit Token (ein öffentliches Repo braucht keine; ein leeres Passwort würde stören)
+  [ -n "$repo" ] && git config --global credential.https://github.com.helper \
+    '!f() { test "$1" = get && test -s ~/.config/github/token && echo username=x-access-token && echo "password=$(cat ~/.config/github/token)"; }; f'
+
+  schritt "2/6 Tracker: Azure DevOps (Boards + Repos) oder Linear (Issues) + GitHub (Code)"
+  if [ -z "${TRACKER:-}" ]; then
+    echo "     1) Azure DevOps – das Board wird beim Anschließen eines Projekts auf den agentic Flow eingerichtet"
+    echo "     2) Linear + GitHub – Issues in Linear steuern die Entwicklung, Code und PRs auf GitHub"
+    case "$(frage "Auswahl [1]:")" in 2) TRACKER=linear ;; *) TRACKER=ado ;; esac
+  fi
+  merken TRACKER "$TRACKER"
+  if [ "$TRACKER" = ado ]; then
+    [ -n "$ORG" ] || ORG=$(frage "ADO-Organisation (aus https://dev.azure.com/<org>):")
+    merken ADO_ORG "$ORG"
+    ado_ok() { ado_api "$1" "$ORG" >/dev/null; }
+    if [ -s ~/.config/ado/pat ] && ado_ok "$(cat ~/.config/ado/pat)" && ja "PAT des Admins gültig – behalten?"; then :; else
+      echo "   PAT deines eigenen Kontos (Admin): https://dev.azure.com/$ORG/_usersSettings/tokens"
+      echo "     Scopes: Work Items (Read, write & manage), Code (Read, write & manage), Project and Team (Read, write & manage), Build (Read & execute)"
+      while :; do
+        p=$(geheim "PAT Admin (verdeckt):"); ado_ok "$p" && { (umask 077; printf '%s\n' "$p" > ~/.config/ado/pat); echo "   ✓"; break; }
+        echo "   ✗ ADO nimmt den PAT nicht an – bitte erneut."
+      done
+    fi
+    agent_pat() { sudo -n -u "$AGENT" -H bash -c 'cat ~/.config/ado/pat 2>/dev/null'; }
+    if [ -n "$(agent_pat)" ] && ado_ok "$(agent_pat)" && ja "PAT des Agent-Kontos gültig – behalten?"; then :; else
+      echo "   PAT des Agent-Kontos (eigener ADO-Benutzer für den Agenten, z. B. agent@<domain>; gleiche Scopes)."
+      echo "     Arbeitet der Agent unter deinem Konto, gib deinen PAT ein und setze später kennzeichnung in host.yaml."
+      while :; do
+        p=$(geheim "PAT Agent (verdeckt):")
+        if ado_ok "$p"; then
+          printf '%s\n' "$p" | sudo -n -u "$AGENT" -H bash -c 'umask 077; mkdir -p ~/.config/ado; cat > ~/.config/ado/pat'; echo "   ✓"; break
+        fi
+        echo "   ✗ ADO nimmt den PAT nicht an – bitte erneut."
+      done
+    fi
+
+  else
+    anmelden_linear
+  fi
+
+  schritt "3/6 Claude (Abo) für den Agenten"
+  # Statusabfragen immer mit </dev/null: Claude Code/Codex greifen sonst hinter sudo und Pipe aufs Terminal zu und
+  # bleiben gestoppt hängen (27.11.: „hängt bei Schritt 3/6“).
+  if sudo -n -u "$AGENT" -H bash -lc 'claude auth status </dev/null 2>/dev/null' | grep -q '"loggedIn": true' && ja "Agent ist angemeldet – behalten?"; then :; else
+    echo "   Es öffnet sich die Claude-Anmeldung: Link im Browser öffnen, anmelden, Code hier einfügen."
+    sudo -n -u "$AGENT" -H bash -lc 'claude auth login' || true
+    sudo -n -u "$AGENT" -H bash -lc 'claude auth status </dev/null 2>/dev/null' | grep -q '"loggedIn": true' && echo "   ✓" || echo "   ✗ nicht angemeldet – später erneut: rechner-einrichten anmelden"
+  fi
+
+  schritt "4/6 Codex (ChatGPT-Abo) für den Agenten"
+  if sudo -n -u "$AGENT" -H bash -lc 'codex login status </dev/null 2>&1' | grep -qi 'logged in' && ja "Agent ist angemeldet – behalten?"; then :; else
+    echo "   Geräte-Anmeldung: Link öffnen, Code eingeben, mit dem ChatGPT-Konto bestätigen."
+    sudo -n -u "$AGENT" -H bash -lc 'codex login --device-auth' || true
+    sudo -n -u "$AGENT" -H bash -lc 'codex login status </dev/null 2>&1' | grep -qi 'logged in' && echo "   ✓" || echo "   ✗ nicht angemeldet – später erneut: rechner-einrichten anmelden"
+  fi
+
+  schritt "5/6 Telegram: Host-Bot dieser Maschine (Fragen, Updates, Meldungen)"
+  tg_tok() { sudo -n -u "$AGENT" -H bash -c 'cat ~/.config/telegram/_host.token 2>/dev/null'; }
+  tg_ok() { tg_api "$1" getMe | grep -q '"ok":true'; }
+  if [ -n "$(tg_tok)" ] && tg_ok "$(tg_tok)" && [ -n "${CHAT_ID:-}" ] && ja "Bot und Chat-ID vorhanden – behalten?"; then :; else
+    if [ -z "$(tg_tok)" ] || ! tg_ok "$(tg_tok)" || ! ja "Bot-Token vorhanden – behalten?"; then
+      echo "   In Telegram: @BotFather → /newbot → Name z. B. „$(hostname) Agent“ → Token kopieren."
+      while :; do
+        t=$(geheim "Bot-Token (verdeckt):")
+        tg_ok "$t" && { printf '%s\n' "$t" | sudo -n -u "$AGENT" -H bash -c 'umask 077; mkdir -p ~/.config/telegram; cat > ~/.config/telegram/_host.token'; break; }
+        echo "   ✗ Telegram kennt diesen Token nicht – bitte erneut."
+      done
+    fi
+    local name; name=$(tg_api "$(tg_tok)" getMe | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["username"])')
+    echo "   Schick dem Bot @$name jetzt in Telegram /start – ich warte bis zu 3 Minuten auf die Nachricht."
+    CHAT_ID=""
+    for _ in $(seq 36); do
+      CHAT_ID=$(tg_api "$(tg_tok)" "getUpdates?timeout=5" | python3 -c '
+import json, sys
+u = [x for x in json.load(sys.stdin).get("result", []) if (x.get("message") or {}).get("text", "").startswith("/start")]
+print(u[-1]["message"]["chat"]["id"] if u else "")' 2>/dev/null || true)
+      [ -n "$CHAT_ID" ] && break
+    done
+    if [ -n "$CHAT_ID" ]; then
+      merken CHAT_ID "$CHAT_ID"; echo "   ✓ Chat-ID $CHAT_ID"
+      tg_api "$(tg_tok)" sendMessage "data-urlencode = \"chat_id=$CHAT_ID\"
+data-urlencode = \"text=✅ $(hostname) ist mit dir verbunden. Hier kommen Fragen, Meldungen und Update-Anfragen.\"" >/dev/null || true
+    else
+      echo "   ✗ Keine /start-Nachricht gesehen – später erneut: rechner-einrichten anmelden"
+    fi
+  fi
+
+  schritt "6/6 Optional: Google Cloud (Ausrollen), Figma (Screens), Claude für den Admin (Monitor-Chat), Web-Zugang (Dev Tunnel)"
+  if sudo -n -u "$AGENT" -H bash -lc 'command -v gcloud' >/dev/null 2>&1; then
+    if sudo -n -u "$AGENT" -H bash -lc 'gcloud config get-value account </dev/null 2>/dev/null' | grep -q @ && ja "Google Cloud: Agent ist angemeldet – behalten?"; then :;
+    elif ja "Google Cloud für den Agenten anmelden (fürs Ausrollen, z. B. Cloud Run)?"; then
+      echo "   Link öffnen, mit dem Konto anmelden, das ausrollen darf (oder das per Impersonation ein Dienstkonto nutzt), Code einfügen."
+      sudo -n -u "$AGENT" -H bash -lc 'gcloud auth login --no-launch-browser && gcloud auth application-default login --no-launch-browser' || true
+    fi
+  fi
+  figma_ok() { printf 'header = "X-Figma-Token: %s"\nurl = "https://api.figma.com/v1/me"\n' "$1" | curl -fsS -o /dev/null -K - 2>/dev/null; }
+  figma_tok() { sudo -n -u "$AGENT" -H bash -c 'cat ~/.config/figma/token 2>/dev/null'; }
+  if [ -n "$(figma_tok)" ] && figma_ok "$(figma_tok)" && ja "Figma: Zugang des Agenten gültig – behalten?"; then :;
+  elif ja "Figma-Zugang für die Agenten (Screens aus Figma lesen und umsetzen)?"; then
+    echo "   Figma → Settings → Security → Personal access tokens → Generate new token"
+    echo "     Scopes: File content = Read-only (mehr nicht). Ablauf wählen – vor Ablauf im Dashboard erneuern"
+    echo "     (Einstellungen → Zugänge → Figma). Das Konto braucht Lesezugriff auf die Figma-Dateien der Projekte."
+    while :; do
+      t=$(geheim "Figma-Token (verdeckt, leer = überspringen):")
+      [ -z "$t" ] && break
+      if figma_ok "$t"; then printf '%s\n' "$t" | sudo -n -u "$AGENT" -H bash -c 'umask 077; mkdir -p ~/.config/figma; cat > ~/.config/figma/token'; echo "   ✓"; break; fi
+      echo "   ✗ Figma nimmt den Token nicht an – bitte erneut."
+    done
+  fi
+  if ja "Claude-Anmeldung für den Admin (Monitor-Chat) jetzt einrichten?"; then
+    bash -lc 'claude auth status </dev/null 2>/dev/null' | grep -q '"loggedIn": true' && echo "   ✓ bereits angemeldet" || bash -lc 'claude auth login' || true
+  fi
+  if ja "Dev-Tunnel-CLI installieren und anmelden (Monitor im Browser von überall)?"; then
+    [ -x ~/.local/bin/devtunnel ] || { mkdir -p ~/.local/bin; curl -fsSL -o ~/.local/bin/devtunnel https://aka.ms/TunnelsCliDownload/linux-x64 && chmod 755 ~/.local/bin/devtunnel; }
+    ~/.local/bin/devtunnel user show </dev/null >/dev/null 2>&1 && echo "   ✓ bereits angemeldet" || ~/.local/bin/devtunnel user login -g -d || true
+    merken DEVTUNNEL ja
+    # Weitere Personen: Mitglieder einer GitHub-Organisation kommen durch den Tunnel bis zur Anmeldeseite; was sie
+    # sehen, legt danach ihr eigenes Token fest (Dashboard → Einstellungen → Benutzer & Rechte).
+    echo "   Sollen außer dir weitere Personen das Dashboard nutzen, gib die GitHub-Organisation an, deren Mitglieder"
+    echo "   durch den Tunnel dürfen (Login wie in github.com/<organisation>, nicht der Anzeigename). Leer = nur du."
+    # Eine Stelle für alle: tunnel-einrichten.sh und das Dashboard (Benutzer & Rechte) lesen und schreiben dieselbe Datei
+    org_datei=~/.config/claude-monitor/tunnel-org
+    alt_org=$(cat "$org_datei" 2>/dev/null || true)
+    while :; do
+      org=$(frage "GitHub-Organisation${alt_org:+ [$alt_org, - = keine]}:")
+      [ -z "$org" ] && org="$alt_org"; [ "$org" = "-" ] && org=""
+      if [ -z "$org" ] || [[ "$org" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?$ ]]; then break; fi
+      echo "   ✗ Ungültiger Name – nur Buchstaben, Ziffern und Bindestriche."
+    done
+    mkdir -p "$(dirname "$org_datei")"
+    if [ -n "$org" ]; then echo "$org" > "$org_datei"; echo "   ✓ Freigabe für $org wird beim Verbinden gesetzt (Benutzer danach im Dashboard anlegen)."
+    else rm -f "$org_datei"; fi
+    if [ -s ~/.config/claude-monitor/tunnel-id ] && [ -x ~/claude-monitor/tunnel-einrichten.sh ]; then
+      bash ~/claude-monitor/tunnel-einrichten.sh --nur-zugang || true          # Tunnel gibt es schon: gleich anwenden
+    fi
+  fi
+  schritt "Anmeldungen fertig. Weiter: rechner-einrichten verbinden --rechner <name>"
+}
+
+# ═════════════════════════════════════════════════════════════════ 3. VERBINDEN (Admin)
+teil_verbinden() {
+  [ "$(id -u)" != 0 ] || { echo "Bitte als Admin-Benutzer (nicht root)"; exit 1; }
+  [ -n "$RECHNER" ] || { echo "--rechner <name> fehlt"; exit 2; }
+  TRACKER="${TRACKER:-ado}"
+  if [ "$TRACKER" = ado ]; then
+    [ -n "$ORG" ] || { echo "ADO-Organisation unbekannt – zuerst: rechner-einrichten anmelden (oder --org)"; exit 2; }
+    [ -s ~/.config/ado/pat ] || { echo "~/.config/ado/pat fehlt – zuerst: rechner-einrichten anmelden"; exit 1; }
+    sudo -n -u "$AGENT" -H test -s /home/$AGENT/.config/ado/pat || { echo "PAT des Agenten fehlt – zuerst: rechner-einrichten anmelden"; exit 1; }
+  else
+    sudo -n -u "$AGENT" -H test -s /home/$AGENT/.config/linear/api_key || { echo "Linear-Key des Agenten fehlt – zuerst: rechner-einrichten anmelden"; exit 1; }
+    sudo -n -u "$AGENT" -H test -s /home/$AGENT/.config/github/agent_token || { echo "GitHub-Token des Agenten fehlt – zuerst: rechner-einrichten anmelden"; exit 1; }
+  fi
+  case "$REPO_URL" in https://github.com/*)
+    [ -s ~/.config/github/token ] || git ls-remote "$REPO_URL" HEAD >/dev/null 2>&1 \
+      || { echo "Kein Zugriff auf $REPO_URL (privat? GitHub-Token fehlt) – zuerst: rechner-einrichten anmelden"; exit 1; } ;;
+  esac
+  local ORG_URL="https://dev.azure.com/$ORG" RD=~/.config/agent-host/rechner
+
+  if [ "$TRACKER" = linear ]; then
+    schritt "Agent-Konto aus Linear und GitHub ermitteln"
+    KONTO=$(sudo -n -u "$AGENT" -H python3 - <<'PY'
+import json, urllib.request
+from pathlib import Path
+def get(url, auth, body=None):
+    r = urllib.request.Request(url, data=json.dumps(body).encode() if body else None,
+                               headers={"Authorization": auth, "Content-Type": "application/json", "User-Agent": "agentic-dev-machine"})
+    return json.loads(urllib.request.urlopen(r, timeout=30).read())
+k = (Path.home() / ".config/linear/api_key").read_text().strip()
+t = (Path.home() / ".config/github/agent_token").read_text().strip()
+v = get("https://api.linear.app/graphql", k, {"query": "{ viewer { name email } }"})["data"]["viewer"]
+g = get("https://api.github.com/user", f"Bearer {t}")
+print(f"{g['id']}+{g['login']}@users.noreply.github.com")   # Commits werden dem GitHub-Konto des Agenten zugeordnet
+print(v.get("name") or g["login"])
+PY
+) || { echo "Linear/GitHub nehmen die Zugänge des Agenten nicht an"; exit 1; }
+    AGENT_EMAIL=$(echo "$KONTO" | sed -n 1p); AGENT_NAME="${AGENT_NAME:-$(echo "$KONTO" | sed -n 2p)}"
+  else
+  schritt "Agent-Konto aus dem PAT des Agenten ermitteln"
+  KONTO=$(ado_api "$(sudo -n -u "$AGENT" -H cat /home/$AGENT/.config/ado/pat)" "$ORG" \
+    | python3 -c 'import json,sys; u=json.load(sys.stdin)["authenticatedUser"]; print(u["properties"]["Account"]["$value"])') \
+    || { echo "PAT des Agenten wird von ADO ($ORG_URL) nicht angenommen"; exit 1; }
+  AGENT_EMAIL=$(echo "$KONTO" | sed -n 1p); AGENT_NAME="${AGENT_NAME:-${AGENT_EMAIL%%@*}}"
+  fi
+  echo "   $AGENT_NAME <$AGENT_EMAIL>"
+
+  schritt "Git-Anmeldung (Credential-Helper, Zugangsdaten nie in URLs)"
+  git config --global credential.https://dev.azure.com.helper '!f() { test "$1" = get && echo username=pat && echo "password=$(cat ~/.config/ado/pat)"; }; f'
+  sudo -n -u "$AGENT" -H env AN="$AGENT_NAME" AE="$AGENT_EMAIL" bash -c 'git config --global user.name "$AN"; git config --global user.email "$AE"
+    git config --global credential.https://dev.azure.com.helper "!f() { test \"\$1\" = get && echo username=agent && echo \"password=\$(cat ~/.config/ado/pat)\"; }; f"
+    git config --global http.lowSpeedLimit 1000; git config --global http.lowSpeedTime 60; git config --global pull.rebase false'
+  if [ "$TRACKER" = linear ]; then
+    sudo -n -u "$AGENT" -H bash -c 'git config --global credential.https://github.com.helper "!f() { test \"\$1\" = get && echo username=x-access-token && echo \"password=\$(cat ~/.config/github/agent_token)\"; }; f"'
+    echo "   GitHub (Produkt-Repos): Agent mit eigenem Token · Maschinen-Repo: nur Admin"
+  else
+    echo "   ADO: Admin und Agent · GitHub: nur Admin (der Agent hat keinen Zugriff auf das Maschinen-Repo)"
+  fi
+
+  schritt "Rechner-Konfiguration $RD (nur auf diesem Rechner, lokale Git-Historie)"
+  if [ ! -f "$RD/host.yaml" ]; then
+    mkdir -p "$RD/projekte" "$RD/regeln"
+    sed -e "s/NAME/$RECHNER/g" -e "s/^kanal: .*/kanal: $KANAL/" -e "s/^org: .*/org: $ORG/" \
+        -e "s/\[CHAT_ID\]/[${CHAT_ID:-}]/" -e "s/^tracker: .*/tracker: $TRACKER/" \
+        -e "s/^github_owner: .*/github_owner: ${GITHUB_OWNER:-}/" "$HIER/../vorlagen/host.yaml" > "$RD/host.yaml"
+    printf '# Rechner-Regeln (Regel 10)\nDateien hier ergänzen das zentrale Regelwerk nur auf diesem Rechner (z. B. flow/xx.ergaenzung.md).\n' > "$RD/regeln/README.md"
+    echo "   angelegt"
+  else echo "   vorhanden"; fi
+  python3 - "$RD/host.yaml" "$AGENT_EMAIL" "$AGENT_NAME" <<'PY'
+import sys, yaml
+f, email, name = sys.argv[1:]
+h = yaml.safe_load(open(f)) or {}
+if h.get("agent_konto") != {"email": email, "name": name}:
+    txt = open(f).read().split("\nagent_konto:")[0].rstrip("\n")
+    open(f, "w").write(txt + f"\n\n# Agent-Konto (ADO, Git-Autor) – ermittelt aus dem PAT des Agenten\nagent_konto:\n  email: {email}\n  name: {name}\n")
+PY
+  if [ ! -d "$RD/.git" ]; then git -C "$RD" init -q -b main; fi
+  git -C "$RD" add -A
+  git -C "$RD" diff --cached --quiet || git -C "$RD" -c user.name=rechner-einrichten -c user.email=admin@localhost commit -q -m "Rechner $RECHNER: Konfiguration (rechner-einrichten)"
+
+  schritt "Selbst-Update (Kanal $KANAL, Quelle $REPO_URL)"
+  mkdir -p ~/.config/agent-host ~/.config/systemd/user
+  printf 'AGENT_HOST_RECHNER=%s\nAGENT_USER=%s\nKANAL=%s\nREPO_URL=%s\nRECHNER_DIR=%s\nMONITOR=%s\n' \
+    "$RECHNER" "$AGENT" "$KANAL" "$REPO_URL" "$RD" "$MONITOR" > ~/.config/agent-host/updater.env
+  cat > ~/.config/systemd/user/agent-host-update.service <<EOF
+[Unit]
+Description=agentic-dev-machine: Selbst-Update (neue Version → Rückfrage per Telegram; Prozess-Lernen → PR)
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash %h/.local/bin/aktualisieren
+EOF
+  cat > ~/.config/systemd/user/agent-host-update.timer <<'EOF'
+[Unit]
+Description=agentic-dev-machine: Selbst-Update alle 5 Minuten
+[Timer]
+OnActiveSec=1min
+OnBootSec=2min
+OnUnitActiveSec=5min
+Persistent=true
+[Install]
+WantedBy=timers.target
+EOF
+
+  schritt "Dienste des Agenten (Dispatcher, Bots, ADO-MCP für Claude und Codex)"
+  sudo -n -u "$AGENT" -H bash -s "$ORG" "$TRACKER" <<'EOS'
+set -e; cd ~; export NVM_DIR=~/.nvm; . ~/.nvm/nvm.sh >/dev/null
+NODE_BIN="$(dirname "$(nvm which default)")"; mkdir -p ~/logs ~/.claude/agents ~/.config/systemd/user ~/.local/bin
+if [ "$2" = ado ]; then
+cat > ~/.local/bin/ado-mcp <<'MCP'
+#!/usr/bin/env bash
+set -euo pipefail
+export NVM_DIR=$HOME/.nvm; . "$NVM_DIR/nvm.sh" >/dev/null
+export PERSONAL_ACCESS_TOKEN="$(printf 'agent:%s' "$(cat "$HOME/.config/ado/pat")" | base64 -w0)"
+exec npx -y @azure-devops/mcp@2.11.0 @ORG@ --authentication pat "$@"
+MCP
+sed -i "s/@ORG@/$1/" ~/.local/bin/ado-mcp
+chmod 700 ~/.local/bin/ado-mcp
+claude mcp list 2>/dev/null | grep -q azure-devops || claude mcp add --scope user azure-devops -- ~/.local/bin/ado-mcp >/dev/null
+mkdir -p ~/.codex; grep -q 'mcp_servers.azure-devops' ~/.codex/config.toml 2>/dev/null || printf '[mcp_servers.azure-devops]\ncommand = "%s/.local/bin/ado-mcp"\nstartup_timeout_sec = 60\n' "$HOME" >> ~/.codex/config.toml
+fi   # Linear-Rechner: die Agenten nutzen das Kommando flow (agent-host/bin/flow) statt eines MCP-Servers
+for b in flow figma; do ln -sf ~/agent-host/bin/$b ~/.local/bin/$b 2>/dev/null || true; done
+cp ~/agent-host/vorlagen/recherche.md ~/.claude/agents/recherche.md 2>/dev/null || true
+ENVZ="Environment=PATH=$NODE_BIN:$HOME/.local/bin:$HOME/google-cloud-sdk/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PYTHONUNBUFFERED=1
+WorkingDirectory=$HOME/agent-host"
+printf '[Unit]\nDescription=Agent-Host Dispatcher\nAfter=network-online.target\n[Service]\n%s\nExecStart=/usr/bin/python3 %s/agent-host/dispatcher.py\nRestart=always\nRestartSec=30\nKillMode=mixed\nTimeoutStopSec=60\n[Install]\nWantedBy=default.target\n' "$ENVZ" "$HOME" > ~/.config/systemd/user/agent-dispatcher.service
+printf '[Unit]\nDescription=Agent-Host Telegram-Bot %%i\nAfter=network-online.target\n[Service]\n%s\nExecStart=/usr/bin/python3 %s/agent-host/bot.py %%i\nRestart=always\nRestartSec=15\n[Install]\nWantedBy=default.target\n' "$ENVZ" "$HOME" > ~/.config/systemd/user/agent-bot@.service
+export XDG_RUNTIME_DIR=/run/user/$(id -u); systemctl --user daemon-reload
+EOS
+
+  schritt "Erste Version installieren (neueste im Kanal $KANAL; startet auch die Bots und den Monitor-Code)"
+  bash "$HIER/aktualisieren" ${VERSION:+--erzwingen "$VERSION"}
+  systemctl --user daemon-reload; systemctl --user enable --now agent-host-update.timer >/dev/null
+  sudo -n -u "$AGENT" -H bash -c 'export XDG_RUNTIME_DIR=/run/user/$(id -u); systemctl --user enable --now agent-dispatcher >/dev/null
+    echo "   Dispatcher: $(systemctl --user is-active agent-dispatcher) · Version $(cat ~/agent-host/.version)"'
+
+  if [ "$MONITOR" = ja ]; then
+    schritt "Claude Monitor (Dashboard 127.0.0.1:8787, Chat und Web 127.0.0.1:8790)"
+    export NVM_DIR=~/.nvm; . ~/.nvm/nvm.sh >/dev/null
+    local NB; NB="$(dirname "$(nvm which default)")"
+    cat > ~/.config/systemd/user/claude-monitor.service <<EOF
+[Unit]
+Description=Claude Monitor (Dashboard)
+[Service]
+ExecStart=/usr/bin/bash %h/claude-monitor/start.sh 8787
+Restart=on-failure
+[Install]
+WantedBy=default.target
+EOF
+    cat > ~/.config/systemd/user/claude-monitor-chat.service <<EOF
+[Unit]
+Description=Claude Monitor: Chat-Host und Web-Zugang (127.0.0.1:8790)
+After=network-online.target
+[Service]
+WorkingDirectory=%h/claude-monitor/chat-host
+ExecStart=$NB/node server.mjs
+Environment=PATH=$NB:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:%h/claude-monitor/chat-host/chat-host.log
+StandardError=append:%h/claude-monitor/chat-host/chat-host.log
+[Install]
+WantedBy=default.target
+EOF
+    systemctl --user daemon-reload; systemctl --user enable --now claude-monitor claude-monitor-chat >/dev/null 2>&1 || true
+    echo "   Dashboard: $(systemctl --user is-active claude-monitor) · Chat: $(systemctl --user is-active claude-monitor-chat)"
+    if [ "${DEVTUNNEL:-}" = ja ] && [ -x ~/claude-monitor/tunnel-einrichten.sh ]; then
+      bash ~/claude-monitor/tunnel-einrichten.sh || echo "   Hinweis: Dev Tunnel später mit ~/claude-monitor/tunnel-einrichten.sh [--org <organisation>]"
+    fi
+    echo "   Von deinem Laptop: ssh -L 8787:127.0.0.1:8787 <maschine> → http://localhost:8787"
+  fi
+  if [ "$TRACKER" = linear ]; then
+    schritt "Fertig. Projekte anschließen: projekt-einrichten --projekt <name> --linear-team <KEY> --github-repo <owner/name>"
+  else
+    schritt "Fertig. Projekte anschließen: projekt-einrichten --projekt <name> [--neu]"
+  fi
+}
+# ═════════════════════════════════════════════════════════════════ CODEX-SANDBOX
+# Ubuntu 24.04 beschränkt User-Namespaces für Programme ohne AppArmor-Profil
+# (kernel.apparmor_restrict_unprivileged_userns=1). Das mit Codex gebündelte bubblewrap scheitert dann mit
+# „bwrap: loopback: Failed RTM_NEWADDR“, und `codex exec -s read-only` (Vorab-Review) kann nichts lesen.
+# Abhilfe: System-bubblewrap plus Profil, das nur /usr/bin/bwrap Namespaces erlaubt (wie Ubuntu es für Browser tut).
+teil_sandbox() {
+  [ "$(id -u)" = 0 ] || { echo "Bitte als root bzw. mit sudo"; exit 1; }
+  schritt "Codex-Sandbox (bubblewrap + AppArmor)"
+  command -v bwrap >/dev/null || DEBIAN_FRONTEND=noninteractive laeuft "bubblewrap installieren" apt-get -y install bubblewrap || exit 1
+  if [ -d /etc/apparmor.d ]; then
+    cat > /etc/apparmor.d/bwrap <<'AA'
+abi <abi/4.0>,
+include <tunables/global>
+
+profile bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+  include if exists <local/bwrap>
+}
+AA
+    apparmor_parser -r /etc/apparmor.d/bwrap
+  fi
+  bwrap --ro-bind / / --unshare-all true && echo "  Sandbox ✓" || { echo "  Sandbox ✗"; exit 1; }
+}
+
+
+# ═════════════════════════════════════════════════════════════════ 4. PRÜFEN
+teil_pruefen() {
+  ok() { printf '  %-46s %s\n' "$1" "$2"; }
+  A=$AGENT
+  echo "Checkliste agentic-dev-machine ($(hostname))"
+  ok "Firewall aktiv" "$(sudo -n ufw status 2>/dev/null | head -1 | grep -q active && echo ✓ || echo '? (sudo)')"
+  ok "Agent-Benutzer" "$(id $A >/dev/null 2>&1 && echo ✓ || echo ✗)"
+  ok "GitHub-Token (Admin)" "$(gh_api "/repos/$(gh_repo)" && echo ✓ || echo ✗)"
+  ok "Tracker" "${TRACKER:-ado}"
+  if [ "${TRACKER:-ado}" = linear ]; then
+    ok "Linear-Key Agent" "$(sudo -n -u $A -H test -s /home/$A/.config/linear/api_key && echo ✓ || echo ✗)"
+    ok "GitHub-Token Agent (Produkt-Repos)" "$(sudo -n -u $A -H test -s /home/$A/.config/github/agent_token && echo ✓ || echo ✗)"
+  else
+    ok "ADO-PAT Admin" "$([ -s ~/.config/ado/pat ] && echo ✓ || echo ✗)"
+    ok "ADO-PAT Agent" "$(sudo -n -u $A -H test -s /home/$A/.config/ado/pat && echo ✓ || echo ✗)"
+  fi
+  ok "Claude angemeldet (Agent)" "$(sudo -n -u $A -H bash -lc 'claude auth status </dev/null 2>/dev/null' | grep -q '"loggedIn": true' && echo ✓ || echo ✗)"
+  ok "Codex angemeldet (Agent)" "$(sudo -n -u $A -H bash -lc 'codex login status </dev/null 2>&1' | grep -qi 'logged in' && echo ✓ || echo ✗)"
+  ok "Host-Bot und Chat-ID" "$(sudo -n -u $A -H test -s /home/$A/.config/telegram/_host.token && [ -n "${CHAT_ID:-}" ] && echo ✓ || echo ✗)"
+  ok "Codex-Sandbox (bwrap)" "$(sudo -n -u $A -H bash -c 'command -v bwrap >/dev/null && bwrap --ro-bind / / --unshare-all true' >/dev/null 2>&1 && echo ✓ || echo '✗ (sudo bash rechner-einrichten sandbox)')"
+  ok "Rechner-Konfiguration" "$([ -f ~/.config/agent-host/rechner/host.yaml ] && echo ✓ || echo ✗)"
+  ok "Installierte Version" "$(sudo -n -u $A -H bash -c 'cat ~/agent-host/.version 2>/dev/null' || echo ✗)"
+  ok "Neueste Version" "$(bash ~/.local/bin/aktualisieren --nur-pruefen 2>/dev/null | sed 's/.*neueste/neueste/' || echo ✗)"
+  ok "Selbst-Update-Zeitplan" "$(systemctl --user is-active agent-host-update.timer 2>/dev/null | grep -q active && echo ✓ || echo ✗)"
+  ok "Dispatcher" "$(sudo -n -u $A -H bash -c 'XDG_RUNTIME_DIR=/run/user/$(id -u) systemctl --user is-active agent-dispatcher' 2>/dev/null)"
+  ok "Host-Bot" "$(sudo -n -u $A -H bash -c 'XDG_RUNTIME_DIR=/run/user/$(id -u) systemctl --user is-active agent-bot@_host' 2>/dev/null)"
+  ok "Claude Monitor" "$(systemctl --user is-active claude-monitor 2>/dev/null || echo –)"
+  echo "  Projekte:"; ls ~/.config/agent-host/rechner/projekte 2>/dev/null | sed "s/^/    /" || echo "    keine"
+}
+
+case "$TEIL" in
+  system) teil_system ;;
+  anmelden) teil_anmelden ;;
+  verbinden) teil_verbinden ;;
+  pruefen) teil_pruefen ;;
+  sandbox) teil_sandbox ;;
+  *) sed -n '2,10p' "$0"; exit 2 ;;
+esac
