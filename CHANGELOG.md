@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.2.2 – 2026-11-28
+- Unstick "In Review" with requested changes; full CI time limit is not a failure
+
 ## 2.2.1 – 2026-11-28
 - No self-generated work, no duplicate reviews
 
