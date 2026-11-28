@@ -19,11 +19,13 @@ poll_seconds: 120
 slots:
   claude: 2
   codex: 1
-  ci: 1
+  ci: 2                   # zwei Schnellprüfungen parallel (8 vCPU / 16 GB)
 max_impl_per_repo: 2
 wip_in_review: 3
 max_runs_per_phase: 4
 max_review_rounds: 2
+pr_ci: schnell            # schnell: PR-CI nur Build + geänderter Bereich (CI_SCHNELL=1), volle Suite nachgelagert | voll
+integration_ci_min: 60    # volle CI auf main nach Merges höchstens alle N Minuten (0 = nur nachts)
 notify_job_start: true
 daily_summary_hour: 7
 limit_pause_min: 30

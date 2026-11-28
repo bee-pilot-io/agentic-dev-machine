@@ -1,15 +1,24 @@
 # 04 – Review-Agent
 
 Der Review-Agent prüft jeden PR nach `main` in einer **frischen Session**, ohne den Kontext des Dev-Agenten, nur lesend. Er
-läuft **parallel zur CI**; gemergt wird erst, wenn beide grün sind. Das Review ist **nur ein Check gegen groben Unfug** – Qualität sichern Tests und CI.
-Ziel ist ein Merge in Runde 1: Es stoppt einen PR nur aus den vier Gründen unten. Alles andere schreibt es als Hinweis auf.
+läuft **parallel zur Schnellprüfung** (PR-CI: Build und geänderter Bereich); gemergt wird, wenn beide grün sind. Die
+volle Testsuite läuft **nachgelagert auf `main`** ([05](05-merge-und-loop.md)). Das Review ist **nur ein Check gegen groben
+Unfug** und auf schnellen, gleichmäßigen Fluss ausgelegt. Ziel ist ein Merge in Runde 1: Es stoppt einen PR nur aus den vier
+Gründen unten. Alles andere schreibt es als Hinweis auf.
+
+## Prüfumfang
+- **Nur was sich geändert hat** (`git diff origin/main...HEAD`) und wo die Änderung **direkt wirkt**: Aufrufer und Nutzer
+  geänderter Funktionen, geänderte Schnittstellen und Verträge, geänderte Daten und Migrationen.
+- Zwei Fragen: **Ist das Ticket richtig umgesetzt** (Akzeptanzkriterien)? **Ist ein grober Fehler drin** (Grund 1–4)?
+- **Nicht** im Umfang: der übrige Code, Stil und Architektur außerhalb der Änderung, Vollständigkeit oder Menge von Tests,
+  Verbesserungen, die das Ticket nicht verlangt. Solche Beobachtungen höchstens als Hinweis.
 
 ## Ablauf
 1. **Kontext:** Diff (`git diff origin/main...HEAD`), PR-Beschreibung, Work Item mit Akzeptanzkriterien, Entwicklungsplan,
    Spec, Figma-Frames (falls verlinkt). Umgebungscode nur gezielt an den geänderten Stellen.
 2. **Prüfen** gegen die [Review-Kriterien](../checklists/review-kriterien.md) und die
-   [Definition of Done](../checklists/definition-of-done.md). Build und Tests liefen in der CI; einzelne Tests nur gezielt
-   ausführen, um eine Annahme zu prüfen.
+   [Definition of Done](../checklists/definition-of-done.md). Build und Tests laufen in der CI (im PR nur der geänderte
+   Bereich, die volle Suite nachgelagert); keine Testsuiten starten, einzelne Tests nur gezielt, um eine Annahme zu prüfen.
 3. **Veröffentlichen:** Report nach [`templates/review-report.md`](../templates/review-report.md) als PR-Kommentar, jeden
    Befund als Thread an Datei und Zeile.
 4. **Entscheiden** (siehe unten) und `review-result.json` schreiben.
