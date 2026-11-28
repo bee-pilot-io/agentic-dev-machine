@@ -20,12 +20,17 @@ slots:
   claude: 2
   codex: 1
   ci: 2                   # zwei Schnellprüfungen parallel (8 vCPU / 16 GB)
-max_impl_per_repo: 2
+max_impl_per_repo: 3       # parallele Spuren je Repo; überschneidende Bereiche laufen nacheinander
 wip_in_review: 3
 max_runs_per_phase: 4
 max_review_rounds: 2
 pr_ci: schnell            # schnell: PR-CI nur Build + geänderter Bereich (CI_SCHNELL=1), volle Suite nachgelagert | voll
 integration_ci_min: 60    # volle CI auf main nach Merges höchstens alle N Minuten (0 = nur nachts)
+klaerung_backlog: true    # Fragen nur in der Planung: Ticket → Backlog + Label „klaerung“, Antwort im Ticket, Label entfernen
+bereich_bis_merge: true   # Bereiche bleiben bis zum Merge belegt → keine Merge-Konflikte durch parallele Arbeit
+lernen_takt: gebuendelt   # Lernen nachts (lern_stunde) oder im Leerlauf | sofort
+lern_stunde: 3
+kette_abstand_min: 120    # Ketten-Analyse höchstens alle N Minuten
 notify_job_start: true
 daily_summary_hour: 7
 limit_pause_min: 30

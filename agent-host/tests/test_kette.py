@@ -23,7 +23,7 @@ assert j and j["phase"] == "KETTE" and sorted(j["ids"]) == [1, 2, 3, 4]
 assert D.kette_faellig(cfg, P, items[3:]) is None
 assert "AB#4 · In Review · T4 · Nur als Vorgänger" in D._kette_kontext(P, items)
 with hostlib.locked_json("kette") as k:
-    k["SHOP"] = {"stand": j["stand"], "zeit": time.time() - 3600}
+    k["SHOP"] = {"stand": j["stand"], "zeit": time.time() - 3 * 3600}   # Standardabstand seit 2.2: 120 Min.
 assert D.kette_faellig(cfg, P, items) is None, "gleicher Stand → nicht erneut"
 assert D.kette_faellig(cfg, P, items[:3]) is not None, "Vorgänger ist aus Review verschwunden"
 items[0]["rev"] = 2
@@ -33,7 +33,7 @@ with hostlib.locked_json("kette") as k:
     k["SHOP"]["zeit"] = time.time()
 assert D.kette_faellig(cfg, P, items) is None, "geändert, aber Mindestabstand"
 with hostlib.locked_json("kette") as k:
-    k["SHOP"]["zeit"] = time.time() - 3600
+    k["SHOP"]["zeit"] = time.time() - 3 * 3600
 assert D.kette_faellig(cfg, P, items) is not None
 items[0]["fields"]["System.State"] = "Ready for Agent"
 

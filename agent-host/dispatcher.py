@@ -1387,7 +1387,9 @@ def collect(cfg):
             # Review bestanden, aber Auto-Complete kann wegen Merge-Konflikt mit main nicht mergen: ohne Eingriff
             # bliebe der PR für immer offen und alle Nachfolger warteten. Regel 05: Konflikte löst der Dev-Agent
             # in der Nacharbeit – also Nacharbeit (Modus Konflikt) einplanen, ohne eine Review-Runde zu verbrauchen.
-            if (latest.get("ci") == "succeeded" and latest.get("review") == "succeeded"
+            # Auch bei roter oder ausstehender CI: Mit Konflikt kann die CI ohnehin nicht den Stand nach dem Merge prüfen
+            # (28.11.: zwei PRs mit bestandenem Review, Konflikt und alter roter CI standen über eine Stunde still).
+            if (latest.get("review") == "succeeded"
                     and pr.get("mergeStatus") == "conflicts" and wid
                     and not pr["sourceRefName"].startswith("refs/heads/agenten/")):
                 it = next((i for i in items if i["id"] == wid), None)
@@ -1398,6 +1400,13 @@ def collect(cfg):
                         jobs.append(dict(base, prio=PRIO["NACHARBEIT"], phase="NACHARBEIT", konflikt=True))
 
         for it in items:
+            if (it["fields"]["System.State"] == "New" and cfg.get("klaerung_backlog", True)
+                    and mem(p, it["id"]).get("klaerung") and not has_tag(it, KLAERUNG_TAG)):
+                try:
+                    klaerung_beantwortet(p, it)
+                except Exception as e:
+                    log(f"Klärung AB#{it['id']}: {e!r}")
+                continue
             if not allowed(it):
                 continue
             st = it["fields"]["System.State"]
@@ -1487,10 +1496,11 @@ def collect(cfg):
             jobs.append(dict(project=p, wid=lj["wid"], title=lj.get("title", ""), prio=PRIO["LOTSE"], phase="LOTSE",
                              grund=lj.get("grund", ""), art=lj.get("art", "")))
     status_update(lotse={"warteschlange": lotse.get("queue", []), "entscheidungen": lotse.get("entscheidungen", [])[:10]})
-    for lj in read_json("lernen", default={"queue": []}).get("queue", []):
-        p = next((x for x in cfg["projects"] if x["project"] == lj["project"]), None)
-        if p:
-            jobs.append(dict(project=p, wid=lj["wid"], title=lj.get("title", ""), prio=PRIO["LERNEN"], phase="LERNEN"))
+    if lernen_jetzt(cfg, jobs):
+        for lj in read_json("lernen", default={"queue": []}).get("queue", []):
+            p = next((x for x in cfg["projects"] if x["project"] == lj["project"]), None)
+            if p:
+                jobs.append(dict(project=p, wid=lj["wid"], title=lj.get("title", ""), prio=PRIO["LERNEN"], phase="LERNEN"))
     # Gleiche Priorität: Engpass zuerst (Item, an dem die meisten anderen hängen), sonst Board-Reihenfolge
     # Fastlane: expedite vor allem anderen gleicher Priorität (Planung, Umsetzung, CI, Review), dann Engpass, dann Rang
     # Wartezeit-Vorrang: wer zu lange auf die CI wartet, kommt zuerst (job_schluessel)
@@ -1905,6 +1915,54 @@ Dieser Lauf wird um **{ende}** beendet (Zeitlimit {limit} Min.). Plane deine Arb
 """
 
 
+# ================================================================ Klärung vorab (Fragen nur in der Planung)
+# Ziel: 24/7 autonom. Alle Fragen werden vor dem Bau geklärt; danach laufen Umsetzung, CI, Review und Merge ohne Rückfrage.
+# Hat die Planung Fragen, geht das Ticket mit dem Label „klaerung“ zurück ins Backlog (State New). Der Mensch antwortet im
+# Ticket und entfernt das Label; der Dispatcher stellt es dann selbst wieder auf „Ready for Agent“ und plant neu.
+KLAERUNG_TAG = "klaerung"
+
+
+def zur_klaerung(p, wid, titel):
+    ado.set_tags(p["project"], wid, add=[KLAERUNG_TAG], remove=["needs-human"])
+    ado.update_item(p["project"], wid, {"System.State": "New"})
+    set_mem(p, wid, klaerung=True, klaerung_seit=jetzt_iso(), runs_PLAN=0)
+    ado.add_comment(p["project"], wid, "**Agent-Host:** Vor dem Bau sind Fragen offen (siehe Plan oben). Bitte hier im "
+                    "Ticket beantworten (z. B. `F1: A`, `F2: Empfehlung ok`) und danach das Label `klaerung` entfernen. "
+                    "Das Ticket kommt dann automatisch wieder in die Planung – mit deinen Antworten, ohne weitere Rückfragen "
+                    "beim Bau.")
+    journal("klaerung", projekt=p["project"], item=wid)
+    push_recent(f"❓ {p['project']} AB#{wid}: Klärung nötig (Backlog)")
+    notify(tr("❓ <b>Klärung nötig</b> · {item}\n{titel}\nDie Fragen stehen im Ticket. Antworten dort, dann Label "
+              "„klaerung“ entfernen – danach läuft es ohne Rückfragen durch.", item=item_link(p["project"], wid),
+              titel=esc(titel[:80])), projekt=p["project"])
+
+
+def klaerung_beantwortet(p, it):
+    wid = it["id"]
+    ado.set_tags(p["project"], wid, remove=["needs-human"])
+    ado.update_item(p["project"], wid, {"System.State": "Ready for Agent"})
+    set_mem(p, wid, klaerung=False, klaerung_beantwortet=jetzt_iso(), runs_PLAN=0)
+    ado.add_comment(p["project"], wid, "**Agent-Host:** Label `klaerung` entfernt – Antworten werden übernommen, das Ticket "
+                    "ist wieder in der Planung.")
+    journal("klaerung_beantwortet", projekt=p["project"], item=wid)
+    push_recent(f"✅ {p['project']} AB#{wid}: Klärung beantwortet – wieder in Planung")
+
+
+ARBEITS_PHASEN = ("PLAN", "UMSETZUNG", "NACHARBEIT", "CI", "REVIEW", "KONFLIKT", "PLANCHECK", "VORAB")
+
+
+def lernen_jetzt(cfg, jobs):
+    """Lernen kostet Agentenzeit und erzeugt eigene PRs. Gebündelt (Standard): nur zur Lernstunde (nachts) oder wenn
+    sonst nichts zu tun ist. lernen_takt: sofort stellt das alte Verhalten her (nach jedem Ticket)."""
+    if cfg.get("lernen_takt", "gebuendelt") == "sofort":
+        return True
+    if datetime.now().hour == cfg.get("lern_stunde", 3):
+        return True
+    with running_lock:
+        laeuft = any(r["job"].get("phase") in ARBEITS_PHASEN for r in running.values())
+    return not laeuft and not any(j.get("phase") in ARBEITS_PHASEN for j in jobs)
+
+
 PLAN_HINWEIS = """
 ## Planung für autonomen Durchlauf (Hinweis des Dispatchers)
 1. **Berührte Bereiche (Pflicht):** Der Plan enthält genau eine Zeile
@@ -1912,10 +1970,14 @@ PLAN_HINWEIS = """
    So konkret wie möglich: Feature-Ordner oder Datei, nie nur `src` oder ein ganzes Projekt. Schemaänderungen zusätzlich als
    `db:<tabelle>`. Sammeldateien (Lockfiles, `CLAUDE.md`, Paketversionen) nicht aufführen. Der Dispatcher legt daraus die
    Reihenfolge fest: Items mit überschneidenden Bereichen laufen nacheinander, sodass keine Merge-Konflikte entstehen.
-2. **Fragen-Gate eng halten:** Fragen an den Menschen nur bei echten fachlichen Entscheidungen, die du nicht aus Spec,
-   Figma, Glossar oder bestehendem Code ableiten kannst und die teuer umkehrbar sind (Fachlogik, Recht/Datenschutz,
-   Kosten, sichtbares Verhalten für Kunden). Alles andere entscheidest du selbst und hältst es im Plan unter
-   **Annahmen** fest (je Annahme ein Satz mit Begründung). Dann `PLANNED`.
+2. **Alle Fragen jetzt – danach keine mehr:** Die Planung ist die einzige Stelle, an der der Mensch gefragt wird. Danach
+   laufen Umsetzung, CI, Review und Merge ohne Rückfragen durch. Stelle deshalb **alle** offenen Fragen jetzt, gebündelt
+   und vollständig (F1, F2, … mit Optionen und Empfehlung) – aber nur echte fachliche Entscheidungen, die du nicht aus
+   Spec, Figma, Glossar oder bestehendem Code ableiten kannst und die teuer umkehrbar sind (Fachlogik, Recht/Datenschutz,
+   Kosten, sichtbares Verhalten für Kunden). Dann `WAITING_FOR_HUMAN`: Das Ticket geht mit dem Label `klaerung` zurück
+   ins Backlog, der Mensch antwortet im Ticket. Wurden Fragen bereits beantwortet (Kommentare), plane mit den Antworten.
+   Alles andere entscheidest du selbst und hältst es im Plan unter **Annahmen** fest (je Annahme ein Satz mit
+   Begründung). Dann `PLANNED`.
 3. **Nur die Akzeptanzkriterien:** Plane, was sie verlangen – keine Härtungen, Werkzeuge oder Skripte darüber hinaus
    (Grundsatz 14). Sicherheit und Daten trotzdem immer bedenken.
 4. **Größe:** Die Umsetzung muss in {limit} Minuten passen. Plane kleine Schritte mit je eigenem Commit. Langläufer-Tests
@@ -2106,6 +2168,11 @@ def job_claude(cfg, job):
                            "Die Umsetzung setzt dort fort, nicht von vorn.\n")
         if phase in ("UMSETZUNG", "NACHARBEIT"):
             prompt += zeitbudget_hinweis(cfg, phase)
+            if cfg.get("klaerung_backlog", True):
+                prompt += ("\n## Keine Rückfragen (Hinweis des Dispatchers)\nAlle Fragen wurden in der Planung geklärt. Stelle "
+                           "jetzt **keine** Fragen an den Menschen und beende nicht mit `WAITING_FOR_HUMAN`: Entscheide "
+                           "selbst im Sinne der Akzeptanzkriterien, des Plans und der Antworten im Ticket, und halte jede "
+                           "Annahme in der PR-Beschreibung unter **Annahmen** fest.\n")
         if fortsetzung:
             prompt += FORTSETZUNG_HINWEIS.format(branch=branch, grund=fortsetzung)
         if phase in ("UMSETZUNG", "NACHARBEIT") and has_tag(ado.item(p["project"], wid), "direkt-merge"):
@@ -2226,7 +2293,9 @@ def job_claude(cfg, job):
         limit_hit("claude", limit_text(result + "\n" + log_tail(lp, 15)), cfg)
         return
     sent = {}
-    if outcome == "WAITING_FOR_HUMAN":
+    if outcome == "WAITING_FOR_HUMAN" and phase == "PLAN" and cfg.get("klaerung_backlog", True):
+        zur_klaerung(p, wid, job["title"])
+    elif outcome == "WAITING_FOR_HUMAN":
         push_recent(f"❓ {p['project']} AB#{wid} wartet auf Antworten")
         sent = notify_questions(p, ado.item(p["project"], wid), force=True)
     elif outcome == "PLANNED":
@@ -3005,7 +3074,7 @@ def kette_faellig(cfg, p, items):
     import hashlib
     h = hashlib.sha1(stand.encode()).hexdigest()[:16]
     k = read_json("kette").get(p["project"]) or {}
-    if k.get("stand") == h or time.time() - (k.get("zeit") or 0) < cfg.get("kette_abstand_min", 20) * 60:
+    if k.get("stand") == h or time.time() - (k.get("zeit") or 0) < cfg.get("kette_abstand_min", 120) * 60:
         return None
     return dict(project=p, wid=None, pr=None, title=f"Ketten-Analyse ({len(offen)} Items)", prio=PRIO["KETTE"],
                 phase="KETTE", stand=h, ids=[i["id"] for i in offen + vorgaenger])
@@ -3458,7 +3527,10 @@ def bereich_belegt(cfg, p, it, laufend):
     st = it["fields"]["System.State"]
     if it["id"] in laufend or (st == "Active" and has_tag(it, "changes-requested")):
         return True
-    if cfg.get("bereich_bis_merge", False):
+    if cfg.get("bereich_bis_merge", True):
+        # Standard seit 2.2: Ein Item hält seine Bereiche bis zum Merge. Items mit überschneidenden Bereichen laufen in
+        # einer Spur nacheinander (keine Merge-Konflikte), alle anderen parallel. Mit Schnellprüfung im PR ist die Zeit
+        # bis zum Merge kurz; „false“ stellt das alte Verhalten her (frei, sobald der PR in Review ist).
         return st == "In Review" or (st == "Active" and bool(eigene_prs(p, it)))
     return False
 

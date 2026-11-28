@@ -28,7 +28,7 @@ bot.entscheidung_ausfuehren(tg, 42, "Alex", {"typ": "frage", "projekt": "Beispie
 w, t = KOMM[-1]
 assert w == 7 and "via VS Code" in t and "F1: A – Drei Teile (Empfehlung)" in t and "F2: eigene Antwort – Nur über den Bus" in t \
     and "Bitte klein halten." in t, t
-assert (7, (), ("needs-human",)) in TAGS
+assert (7, (), ("needs-human", "klaerung")) in TAGS   # Antwort beendet auch eine Klärung (Backlog)
 # Eskalation mit Aktion → Knopf-Logik des Bots
 bot.entscheidung_ausfuehren(tg, 42, "Alex", {"typ": "eskalation", "projekt": "Beispiel", "wid": 8, "aktion": "esc_accept", "label": "Übernehmen"})
 assert CALLBACKS[-1] == "esc_accept|Beispiel|8"

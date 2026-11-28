@@ -864,4 +864,8 @@ KATALOG = {
     "🔧 <b>Maschine muss repariert werden</b> · {projekt} · {item}\n{titel}\n\n<b>Ursache:</b> {ursache}\n<b>Zu tun:</b> {behebung}\n\n<i>Weitere Runden helfen hier nicht – das Ticket ruht, bis die Maschine repariert ist.</i>": (
         "🔧 <b>The machine needs fixing</b> · {projekt} · {item}\n{titel}\n\n<b>Cause:</b> {ursache}\n<b>To do:</b> {behebung}\n\n<i>More rounds will not help here – the ticket rests until the machine is fixed.</i>",
         "🔧 <b>Hay que reparar la máquina</b> · {projekt} · {item}\n{titel}\n\n<b>Causa:</b> {ursache}\n<b>Qué hacer:</b> {behebung}\n\n<i>Más rondas no ayudan aquí: el ticket espera hasta que la máquina esté reparada.</i>"),
+    # ── Klärung vorab (Fragen nur in der Planung)
+    "❓ <b>Klärung nötig</b> · {item}\n{titel}\nDie Fragen stehen im Ticket. Antworten dort, dann Label „klaerung“ entfernen – danach läuft es ohne Rückfragen durch.": (
+        "❓ <b>Clarification needed</b> · {item}\n{titel}\nThe questions are in the ticket. Answer there, then remove the label “klaerung” – after that it runs through without further questions.",
+        "❓ <b>Hace falta aclarar</b> · {item}\n{titel}\nLas preguntas están en el ticket. Responde allí y quita la etiqueta «klaerung»; después avanza sin más preguntas."),
 }
