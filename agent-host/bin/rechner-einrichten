@@ -339,7 +339,9 @@ data-urlencode = \"text=✅ $(hostname) ist mit dir verbunden. Hier kommen Frage
       sudo -n -u "$AGENT" -H bash -lc 'gcloud auth login --no-launch-browser && gcloud auth application-default login --no-launch-browser' || true
     fi
   fi
-  figma_ok() { printf 'header = "X-Figma-Token: %s"\nurl = "https://api.figma.com/v1/me"\n' "$1" | curl -fsS -o /dev/null -K - 2>/dev/null; }
+  # Figma: 401 = Token ungültig. 403 = Token gültig, aber ohne „Current user: Read“ – reicht, die Agenten lesen nur Dateien
+  figma_ok() { local c; c=$(printf 'header = "X-Figma-Token: %s"\nurl = "https://api.figma.com/v1/me"\n' "$1" \
+    | curl -sS -o /dev/null -w '%{http_code}' -K - 2>/dev/null); [ "$c" = 200 ] || [ "$c" = 403 ]; }
   figma_tok() { sudo -n -u "$AGENT" -H bash -c 'cat ~/.config/figma/token 2>/dev/null'; }
   if [ -n "$(figma_tok)" ] && figma_ok "$(figma_tok)" && ja "Figma: Zugang des Agenten gültig – behalten?"; then :;
   elif ja "Figma-Zugang für die Agenten (Screens aus Figma lesen und umsetzen)?"; then

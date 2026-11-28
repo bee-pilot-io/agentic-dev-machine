@@ -881,6 +881,8 @@ def pruefe(art, wert, org):
             r = json.loads(b)
             return {"gueltig": bool(r.get("ok")), "info": "@" + str((r.get("result") or {}).get("username"))}
     except urllib.error.HTTPError as e:
+        if art == "figma" and e.code == 403:     # gültiges Token ohne „Current user: Read“ – Dateien lesen geht trotzdem
+            return {"gueltig": True, "info": "File content (read)"}
         return {"gueltig": False, "fehler": f"abgelehnt (HTTP {e.code})"}
     except Exception as e:
         return {"gueltig": None, "fehler": ("nicht erreichbar: " + type(e).__name__)}
