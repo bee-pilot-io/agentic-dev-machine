@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.2.0 – 2026-11-28
+- 24/7 flow: questions up front, conflict-free lanes, batched learning
+
 ## 2.1.0 – 2026-11-28
 - Steady flow: fast PR check, full CI after merges, scoped review
 
