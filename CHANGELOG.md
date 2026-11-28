@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.1.0 – 2026-11-28
+- Steady flow: fast PR check, full CI after merges, scoped review
+
 ## 2.0.1 – 2026-11-28
 - Machine problems stop the loop; setup installs browser libraries
 - Updater: do not abort on a fresh machine without ~/claude-monitor (dashboard was never installed)
