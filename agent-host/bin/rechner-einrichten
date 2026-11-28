@@ -229,16 +229,17 @@ teil_anmelden() {
   # (die Maschine schlägt Verbesserungen am Regelwerk als Pull Request vor).
   [ -n "$repo" ] && curl -fsS "https://api.github.com/repos/$repo" 2>/dev/null | grep -q '"private": *false' && oeffentlich=1
   if [ -n "$repo" ] && gh_ok && ja "Token vorhanden und gültig – behalten?"; then :;
+  elif [ -n "$oeffentlich" ]; then
+    # Öffentlich: nichts zu fragen. Ein Token für Prozess-Lernen-PRs (nur sinnvoll im eigenen Fork) lässt sich später im
+    # Dashboard hinterlegen: Einstellungen → Zugänge → GitHub-Token (Admin).
+    echo "   ✓ $repo ist öffentlich – Updates ohne Token"
   elif [ -n "$repo" ]; then
-    [ -n "$oeffentlich" ] && echo "   $repo ist öffentlich: Updates kommen ohne Token. Mit Token kann die Maschine zusätzlich
-   Verbesserungen am Regelwerk als Pull Request vorschlagen (Prozess-Lernen). Leer lassen = ohne Token."
     echo "   Lege einen Fine-grained Token an: https://github.com/settings/personal-access-tokens/new"
     echo "     Resource owner: ${repo%%/*} · Repository access: Only select → ${repo#*/}"
     echo "     Permissions: Contents = Read and write, Pull requests = Read and write (Metadata = Read automatisch)"
     echo "     Schütze main und die Versions-Tags im Repo – die Maschine soll nur Branches pushen und PRs öffnen."
     while :; do
-      tok=$(geheim "Token (Eingabe verdeckt${oeffentlich:+, leer = ohne}):")
-      if [ -z "$tok" ] && [ -n "$oeffentlich" ]; then rm -f ~/.config/github/token; echo "   ✓ ohne Token (Prozess-Lernen-PRs aus)"; break; fi
+      tok=$(geheim "Token (Eingabe verdeckt):")
       (umask 077; printf '%s\n' "$tok" > ~/.config/github/token)
       gh_ok && { echo "   ✓ Zugriff auf $repo"; break; }
       echo "   ✗ GitHub nimmt den Token für $repo nicht an – bitte erneut."

@@ -78,7 +78,7 @@ with the agent's account.
 
 | Credential | Purpose |
 |---|---|
-| GitHub token for **this** repo (or your fork) | only for *process learning*: the machine proposes improvements to the rules as a pull request. Updates need no token – the repo is public |
+| GitHub token for **your fork** | only for *process learning* in your own fork: the machine proposes improvements to the rules as a pull request. Not asked during setup – add it later in the dashboard under **Settings → Credentials**. Updates never need a token, the repo is public |
 | DigitalOcean API token | only if the script should create the droplet. Scopes: droplet, ssh_key, firewall, tag (read and write) |
 | GitHub organization for the Dev Tunnel | if more people should use the dashboard in the browser (step 8) |
 | Figma token | if agents should read screens from Figma (read only) |
