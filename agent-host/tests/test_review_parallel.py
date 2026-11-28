@@ -37,6 +37,15 @@ class FakeAdo:
     def pr_threads(s, *a): return []
 hostlib.Ado = FakeAdo
 import dispatcher as D
+
+# Die Szenarien hier verwenden dieselbe PR-Iteration mehrfach. Im Betrieb bringt jede Nacharbeit einen neuen Commit
+# (neue Iteration); der Wettlauf-Schutz (schon bewertete Iteration) wird deshalb vor jedem Szenario zurückgesetzt.
+_job_review = D.job_review
+def _job_review_frisch(cfg, job):
+    if job.get("wid") and job.get("pr"):
+        D.set_mem(job["project"], job["wid"], **{f"review_iter_pr_{job['pr']['pullRequestId']}": None})
+    return _job_review(cfg, job)
+D.job_review = _job_review_frisch
 D.is_limited = lambda k: False
 D.notify = lambda *a, **k: None
 D.board_spalte = lambda p, wid, name: SPALTE.append((wid, name))

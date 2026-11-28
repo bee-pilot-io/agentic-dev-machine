@@ -2669,6 +2669,22 @@ def job_review(cfg, job):
     # Runde = nicht bestandene Reviews + 1 (ein erneutes Review nach „bestanden“, z. B. nach Konflikt-Merge, zählt nicht)
     rnd = review_fehlrunden(p, wid, pr["pullRequestId"]) + 1 if wid else 1
     lp = logfile(p, wid or 0, "REVIEW")
+    # Frischer Stand statt Schnappschuss der Abfrage: Ist genau diese Iteration schon bewertet oder ruht das Item (Lotse,
+    # needs-human, blocked), nicht noch einmal prüfen. 28.11.: Die Abfrage hatte „pending“ gelesen, während Runde 2 lief;
+    # 9 s nach deren Eskalation startete ein zweites Review desselben Stands, zählte als Runde 3 und eskalierte erneut.
+    try:
+        if wid and mem(p, wid).get(f"review_iter_pr_{pr['pullRequestId']}") == it_id:
+            log(f"Review PR {pr['pullRequestId']}: Stand schon bewertet – übersprungen")
+            journal("review_uebersprungen", projekt=p["project"], item=wid, pr=pr["pullRequestId"], grund="schon bewertet")
+            return
+        if wid and not lern_pr:
+            it_akt = ado.item(p["project"], wid)
+            if any(has_tag(it_akt, t) for t in ("lotse", "needs-human", "blocked")):
+                log(f"Review PR {pr['pullRequestId']}: AB#{wid} ruht – übersprungen")
+                journal("review_uebersprungen", projekt=p["project"], item=wid, pr=pr["pullRequestId"], grund="Item ruht")
+                return
+    except Exception as e:              # Prüfung ist Schutz, kein Muss – im Zweifel normal prüfen
+        log(f"Review PR {pr['pullRequestId']}: Vorprüfung {e!r}")
     # Wer entwickelt, prüft nicht (Grundsatz 6): Hat Codex zuletzt umgesetzt, prüft Claude – auch wenn Codex frei ist.
     gegen_codex = bool(wid) and not lern_pr and mem(p, wid).get("last_model") == "codex"
     if gegen_codex:
@@ -2754,6 +2770,8 @@ def job_review(cfg, job):
         tidy_threads(p, pr["pullRequestId"], verdict)
     except Exception as e:
         log(f"Threads PR {pr['pullRequestId']}: {e!r}")
+    if wid:
+        set_mem(p, wid, **{f"review_iter_pr_{pr['pullRequestId']}": it_id})   # dieser Stand ist bewertet (Wettlauf-Schutz)
     journal("review", projekt=p["project"], item=wid, pr=pr["pullRequestId"], runde=rnd, urteil=verdict, pruefer=pruefer,
             blocker=rr.get("blocker"), major=rr.get("major"), minor=rr.get("minor"))
     if wid:
@@ -3024,8 +3042,11 @@ def job_nachtci(cfg, job):
     if vorhanden:
         ado.add_comment(p["project"], vorhanden, f"**Agent-Host:** Nacht-CI erneut rot ({datetime.now():%d.%m.}).\n\n```\n{log_tail(lp, 40)[-3000:]}\n```")
         return
+    # Ohne Vorrang (Standard): Der Bug reiht sich hinten ein und verdrängt keine Produktarbeit. voll_ci_bug_vorrang: true
+    # stellt das alte Verhalten her (expedite, ganz oben).
+    vorrang = cfg.get("voll_ci_bug_vorrang", False)
     it = ado.create_item(p["project"], "Bug", {
-        "System.Title": titel, "System.Tags": "agentic; expedite; autonomy-autonomous",
+        "System.Title": titel, "System.Tags": "agentic; " + ("expedite; " if vorrang else "") + "autonomy-autonomous",
         "Custom.AutonomyLevel": "Autonomous",
         "Microsoft.VSTS.TCM.ReproSteps": md_to_html(
             "Info von Agent:\n\nDie volle CI auf `main` (mit Volltest der Umgebung, `CI_FULL_ENVIRONMENT=1`) ist "
@@ -3033,10 +3054,11 @@ def job_nachtci(cfg, job):
         "Microsoft.VSTS.Common.AcceptanceCriteria": md_to_html(
             "- AC1: `CI_FULL_ENVIRONMENT=1 bash scripts/ci.sh` ist auf `main` grün.\n- AC2: Ein Test sichert die Ursache ab.")})
     try:
-        ado.update_item(p["project"], it["id"], {"System.State": "Ready for Agent", "Microsoft.VSTS.Common.StackRank": 5})
+        ado.update_item(p["project"], it["id"], {"System.State": "Ready for Agent", **({"Microsoft.VSTS.Common.StackRank": 5} if vorrang else {})})
     except RuntimeError as e:
         log(f"Nacht-CI-Bug AB#{it['id']}: {e!r}")
-    notify(tr("🌙🔴 Nacht-CI auf main rot · {item} – Bug per Fastlane eingeplant.", item=item_link(p['project'], it['id'])),
+    notify(tr("🌙🔴 Nacht-CI auf main rot · {item} – Bug per Fastlane eingeplant.", item=item_link(p['project'], it['id'])) if vorrang
+           else tr("🔴 Volle CI auf main rot · {item} – Bug eingereiht (ohne Vorrang).", item=item_link(p['project'], it['id'])),
            projekt=p["project"])
 
 
@@ -3841,7 +3863,8 @@ def job_lernen(cfg, job):
             prozess.signal_von_lernjob(sys.modules[__name__], p["project"], wid, erg["prozess"])
         if erg.get("pruefung"):
             try:
-                pruefung_ticket(cfg, p, wid, erg["pruefung"])
+                if cfg.get("pruef_tickets", False):    # Standard aus: keine selbst erzeugte Arbeit im Backlog
+                    pruefung_ticket(cfg, p, wid, erg["pruefung"])
             except Exception as e:
                 log(f"Prüf-Ticket AB#{wid}: {e!r}")
         if konflikt and "<<<<<<<" in (wt / ERKENNTNISSE_DATEI).read_text(errors="replace"):

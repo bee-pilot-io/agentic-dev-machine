@@ -31,6 +31,8 @@ bereich_bis_merge: true   # Bereiche bleiben bis zum Merge belegt → keine Merg
 lernen_takt: gebuendelt   # Lernen nachts (lern_stunde) oder im Leerlauf | sofort
 lern_stunde: 3
 kette_abstand_min: 120    # Ketten-Analyse höchstens alle N Minuten
+pruef_tickets: false      # Lernen schlägt keine „Mechanische Prüfung“-Tickets vor (keine selbst erzeugte Arbeit)
+voll_ci_bug_vorrang: false  # Volle CI auf main rot → Bug ohne Vorrang (true: expedite, ganz oben)
 notify_job_start: true
 daily_summary_hour: 7
 limit_pause_min: 30
