@@ -314,12 +314,12 @@ monitor_einspielen() {  # <quelle>
   # Getrennte Stände: Dashboard-Server (Python, Katalog) und Web-Zugang/Chat-Host (Node). HTML liest der Web-Zugang
   # bei jedem Aufruf frisch – dafür braucht kein Dienst einen Neustart. Der Web-Zugang ist das Ziel des Tunnels:
   # ihn nur neu starten, wenn sich sein eigener Code geändert hat.
-  stand() {  # <teil>: server | chat
+  stand() {  # <teil>: server | chat – auf einer neuen Maschine fehlen die Ordner noch: dann „leer“ statt Abbruch
     (cd "$MONITOR_DIR" && if [ "$1" = chat ]; then
-       find ./chat-host -type f \( -name '*.mjs' -o -name '*.js' -o -name '*.json' \) -not -path './chat-host/node_modules/*' \
-         -not -path './chat-host/daten/*' -print0 2>/dev/null
+       [ -d ./chat-host ] && find ./chat-host -type f \( -name '*.mjs' -o -name '*.js' -o -name '*.json' \) \
+         -not -path './chat-host/node_modules/*' -not -path './chat-host/daten/*' -print0 2>/dev/null || true
      else
-       find . -maxdepth 1 -type f \( -name '*.py' -o -name 'i18n.json' \) -print0 2>/dev/null
+       find . -maxdepth 1 -type f \( -name '*.py' -o -name 'i18n.json' \) -print0 2>/dev/null || true
      fi | sort -z | xargs -0 -r sha256sum 2>/dev/null | sha256sum); }
   vorher="$(stand server)|$(stand chat)"
   lock_vorher=$(sha256sum "$MONITOR_DIR/chat-host/package-lock.json" 2>/dev/null || true)
