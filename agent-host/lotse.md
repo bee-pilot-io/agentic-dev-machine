@@ -23,16 +23,21 @@ CI-Protokoll prüfen“, 3 „Verlauf auswerten“, 4 „Entscheidung: …“.
    - `akzeptieren` – Alle offenen Befunde sind nur Hinweise (keiner betrifft Security, Datenverlust oder ein
      offensichtlich nicht umgesetztes Kriterium). Der PR wird übernommen, die Befunde gehen in ein Folge-Ticket.
    - `neu_planen` – Der Plan war falsch oder zu groß. Schreibe, was der neue Plan anders machen muss.
+   - `umgebung` – Die Ursache liegt an der **Maschine**, nicht am Code: Ein Werkzeug, eine Systembibliothek, ein Repo
+     bzw. Submodul, ein Zugang oder ein Dienst fehlt, sodass CI oder Agent gar nicht richtig laufen können (typisch:
+     derselbe Fehler bei mehreren Tickets, Abbruch vor Build und Tests). Weitere Runden helfen dann nicht. Schreibe in
+     `behebung` konkret, was ein Admin auf der Maschine tun muss (Befehl bzw. was einzurichten ist).
    - `mensch` – Nur bei einer echten fachlichen Entscheidung oder wenn nichts davon trägt. Formuliere eine kurze Frage
      (ohne Code, ohne Dateipfade) mit 2–3 Optionen, Empfehlung zuerst.
 
 ## Ergebnis
 Schreibe `lotse.json` ins Arbeitsverzeichnis:
 ```json
-{ "aktion": "fortsetzen",
+{ "aktion": "fortsetzen | akzeptieren | neu_planen | umgebung | mensch",
   "ursache": "ein Satz, warum das Ticket festhing",
   "begruendung": "ein bis zwei Sätze zur Entscheidung",
   "anleitung": "nur bei fortsetzen/neu_planen: konkrete Schritte für den Dev-Agenten",
+  "behebung": "nur bei umgebung: was ein Admin auf der Maschine tun muss",
   "befunde": [{"text": "kurz", "einstufung": "blocker|hinweis", "kategorie": "akzeptanzkriterium|security|datenverlust|code-namen|spec|fehler|sonstiges"}],
   "folge_ticket": {"titel": "nur bei akzeptieren", "beschreibung": "was später verbessert werden kann"},
   "frage": "nur bei mensch", "optionen": ["Empfehlung …", "Alternative …"] }

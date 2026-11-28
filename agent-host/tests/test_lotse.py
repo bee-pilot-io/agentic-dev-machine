@@ -128,4 +128,27 @@ D.state_check({"projects": [P]}, {"SHOP": [vor_review, ado.item("SHOP", 12), ado
 assert ado.item("SHOP", 11)["fields"]["System.State"] == "In Review" and ado.tags[11] == {"lotse"}
 assert ado.item("SHOP", 12)["fields"]["System.State"] == "In Review" and ado.tags[12] == {"lotse"}
 assert ado.state[13] == "Active" and "changes-requested" in ado.tags[13]
+
+# 10) Ursache an der Maschine: blockiert ohne automatischen Neuversuch, Telegram ohne „Noch eine Runde“
+KN = []
+D.notify = lambda text, buttons=None, **k: KN.append((text, buttons))
+ado.tags[20] = {"lotse", "changes-requested"}
+D.set_mem(P, 20, ci_failures=4, runs_NACHARBEIT=3)
+D.lotse_ausfuehren(cfg, P, 20, "T20", {"aktion": "umgebung", "ursache": "Chromium startet nicht",
+                                       "behebung": "sudo npx playwright install-deps chromium"}, [], 90, "ci")
+m = D.mem(P, 20)
+assert m["blocked_art"] == "umgebung" and m["ci_failures"] == 0 and m["runs_NACHARBEIT"] == 0, m
+assert ado.tags[20] == {"blocked"}, ado.tags[20]
+text, knoepfe = KN[-1]
+daten = [b["callback_data"] for reihe in knoepfe for b in reihe]
+assert "Maschine" in text and "playwright install-deps" in text
+assert daten == ["blk_retry|SHOP|20", "esc_hold|SHOP|20"] and not any(d.startswith("esc_retry") for d in daten), daten
+assert D.wartet_auf_mensch(P, ado.item("SHOP", 20))
+# Die Blocker-Prüfung nimmt es nicht von selbst wieder auf (auch nach langer Zeit)
+D.set_mem(P, 20, blocked_seit="2026-01-01T00:00:00+00:00", blocker_eskaliert=False)
+vorher = set(ado.tags[20])
+D.offene_vorgaenger = lambda p, it: []
+D.blocker_pruefung({"projects": [P]}, {"SHOP": [ado.item("SHOP", 20)]})
+assert ado.tags[20] == vorher and not hostlib.read_json("lotse")["queue"] or 20 not in {x["wid"] for x in hostlib.read_json("lotse")["queue"]}
+assert "blocked" in ado.tags[20]
 print("ALLE TESTS OK")
