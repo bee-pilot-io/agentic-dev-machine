@@ -2,7 +2,8 @@
 Läuft als Benutzer agent (dessen ADO-Zugang) und gibt eine JSON-Liste auf stdout aus. Aufruf durch den Monitor-Server.
 
 Arten (typ):
-- frage       needs-human mit Fragen nach templates/fragen.md (F1, F2 … mit Optionen und Empfehlung)
+- frage       needs-human bzw. Label „klaerung“ (Ticket im Backlog) mit Fragen nach templates/fragen.md (F1, F2 … mit
+              Optionen und Empfehlung); die Antwort entfernt needs-human bzw. klaerung – der Host plant danach neu
 - eskalation  needs-human nach Review-Runden, Ticket-Lotse oder Hänger: noch eine Runde, übernehmen, selbst ansehen
 - blockiert   blocked ohne needs-human: erneut versuchen, selbst ansehen
 - freigabe    vom Flow vorgeschlagene bzw. aus einer Aufteilung stammende Items in New: freigeben (+ vorziehen)
@@ -74,14 +75,21 @@ for p in cfg["projects"]:
     # Tracker-neutral: offene Items (New … In Review) einmal holen, Markierungen hier filtern (kein WIQL)
     offen_ids = ado.offene_item_ids(P)
     offen = ado.items(P, offen_ids) if offen_ids else []
-    for it in [x for x in offen if has_tag(x, "needs-human") or has_tag(x, "blocked")]:
+    for it in [x for x in offen if has_tag(x, "needs-human") or has_tag(x, "blocked") or has_tag(x, "klaerung")]:
         f, wid = it["fields"], it["id"]
-        if f.get("Custom.AutonomyLevel") == "Human Only" or f["System.State"] == "New":
+        klaerung = has_tag(it, "klaerung")      # Fragen der Planung, Ticket wartet im Backlog auf Antworten
+        if f.get("Custom.AutonomyLevel") == "Human Only" or (f["System.State"] == "New" and not klaerung):
             continue                     # New + needs-human = bewusst angehalten (Stopp des Menschen), keine Frage
         basis = {"projekt": P, "wid": wid, "titel": f["System.Title"], "status": f["System.State"], "link": link(P, wid, it)}
         kommentare = ado.comments(P, wid, top=15)                                          # neueste zuerst
         texte = [html_to_text(c.get("text", "")) for c in kommentare]
         kid = lambda i: (kommentare[i].get("id") if i is not None and i < len(kommentare) else 0)
+        if klaerung:
+            frage_idx = next((i for i, t in enumerate(texte) if parse_fragen(t)), None)
+            if frage_idx is not None:
+                out.append(dict(basis, typ="frage", klaerung=True, fragen=parse_fragen(texte[frage_idx]),
+                                schluessel=f"frage|{P}|{wid}|{kid(frage_idx)}"))
+            continue
         if has_tag(it, "needs-human"):
             frage_idx = next((i for i, t in enumerate(texte) if parse_fragen(t)), None)
             esk_idx = next((i for i, t in enumerate(texte) if any(m in t for m in MARKER_ESKALATION)), None)

@@ -52,8 +52,9 @@ def it_(wid, st, tags=""):
 D.eigene_prs = lambda p, i: [{"pullRequestId": 1}]
 assert D.bereich_belegt({}, P, it_(10, "Active"), {10})
 assert D.bereich_belegt({}, P, it_(11, "Active", "changes-requested"), set())
-assert not D.bereich_belegt({}, P, it_(12, "In Review"), set()), "PR in Review gibt Bereiche frei"
-assert not D.bereich_belegt({}, P, it_(13, "Active"), set()), "offener PR ohne Nacharbeit gibt Bereiche frei"
-assert D.bereich_belegt({"bereich_bis_merge": True}, P, it_(12, "In Review"), set()), "altes Verhalten per Schalter"
-assert D.bereich_belegt({"bereich_bis_merge": True}, P, it_(13, "Active"), set())
+# Seit 2.2 Standard: Bereiche bis zum Merge belegt (konfliktfreie Spuren); „false“ gibt sie frei, sobald der PR in Review ist
+assert D.bereich_belegt({}, P, it_(12, "In Review"), set()), "Standard: bis zum Merge belegt"
+assert D.bereich_belegt({}, P, it_(13, "Active"), set())
+assert not D.bereich_belegt({"bereich_bis_merge": False}, P, it_(12, "In Review"), set()), "Schalter: PR in Review gibt frei"
+assert not D.bereich_belegt({"bereich_bis_merge": False}, P, it_(13, "Active"), set()), "Schalter: offener PR gibt frei"
 print("ALLE TESTS OK")

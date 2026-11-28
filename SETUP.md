@@ -189,9 +189,19 @@ Then:
 
 1. Create an issue (Linear) or user story (ADO) with clear **acceptance criteria**.
 2. Move it to **Ready for Agent**.
-3. The dispatcher picks it up: planning → implementation → CI → review by the other model → pull request. The issue
-   always shows state, phase and remaining time; questions arrive in Telegram with buttons.
-4. Depending on your settings you merge yourself or the flow merges after a passed review.
+3. **Clarification first:** the planning agent asks **all** open questions at once. If there are any, the ticket goes
+   back to **Backlog** with the label **`klaerung`** and the questions as a comment. Answer either **in the ticket**
+   (e.g. `F1: A`, `F2: recommendation ok`, then **remove the label**) or in the dashboard under **Needs you**, where the
+   questions appear with options and a recommendation – there the label is removed for you. Either way the dispatcher
+   puts the ticket back into planning by itself.
+   After that there are no more questions: the agents decide and document their assumptions in the pull request.
+4. **Build:** implementation → fast PR check → one review (blockers only) → merge. Tickets that touch the same areas run
+   one after another in the same lane (no merge conflicts), all others in parallel (default: 3 lanes). The full test
+   suite runs afterwards on `main`; a red run creates an expedite bug.
+5. The issue always shows state, phase and remaining time.
+
+**Tip for 24/7 operation:** prepare many tickets, let the planning ask its questions, answer them in one go – then the
+machine works through the whole batch without you.
 
 In Telegram, `/status`, `/pause`, `/weiter`, `/fehler` and `/verlauf <item>` help.
 

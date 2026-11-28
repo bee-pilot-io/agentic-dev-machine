@@ -31,7 +31,7 @@ flowchart LR
     D["🚀 Merged & deployed"]
     H1 --> P
     R -- "passed" --> PR["📬 Pull request"] --> H2 --> D
-    M -. "questions with buttons" .-> T["📱 Telegram"] -.-> H1
+    P -. "all questions up front<br/>(Backlog + label klaerung)" .-> H1
 ```
 
 **Where the time goes – before and after:**
@@ -54,6 +54,8 @@ flowchart TB
 |---|---|
 | **Two models check each other** | One model implements, the other reviews – blockers go back automatically, after a fixed number of rounds a human decides |
 | **Runs on your subscriptions** | Claude and ChatGPT subscriptions first, then extra credits, then an API key with a daily budget – you see every cost |
+| **Questions first, then 24/7** | All questions are asked once, before building; afterwards a batch of tickets runs through without you |
+| **Conflict-free lanes** | Each plan names the areas it touches; overlapping tickets run one after another, the rest in parallel |
 | **Many projects in parallel** | One machine serves several repos/boards; WIP limits, priorities and ticket chains keep the flow moving |
 | **Humans stay in control** | Observe mode first, questions and approvals in Telegram, protected `main`, every decision logged |
 | **Learns from its work** | Lessons from reviews and incidents become rule proposals you can accept with one tap |

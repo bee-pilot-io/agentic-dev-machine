@@ -146,7 +146,8 @@ def answer_item(tg, chat, user, project, wid, text, accept=False, quelle="Telegr
     import dispatcher as D
     it = ado.item(project, wid)
     # Alte Telegram-Fragen dürfen eine Review-Eskalation mit demselben Tag nicht aufheben.
-    if it["fields"]["System.State"] in ("In Review", "Closed") or not has_tag(it, "needs-human"):
+    # Klärung vorab: Ticket im Backlog mit Label „klaerung“ – die Antwort entfernt das Label, der Host plant dann neu
+    if it["fields"]["System.State"] in ("In Review", "Closed") or not (has_tag(it, "needs-human") or has_tag(it, "klaerung")):
         tg.send(tr("Die Frage-Nachricht zu {ticket} ist abgelaufen.", ticket=item_link(project, wid)), chat_id=chat)
         return False
     p = projekt_cfg(load_config(), project)
@@ -163,7 +164,7 @@ def answer_item(tg, chat, user, project, wid, text, accept=False, quelle="Telegr
     ado.add_comment(project, wid, body)
     if p:
         D.set_mem(p, wid, tg_fragen=None, tg_antworten={})
-    ado.set_tags(project, wid, remove=["needs-human"])
+    ado.set_tags(project, wid, remove=["needs-human", "klaerung"])
     tg.send(tr("✅ An {ticket} übergeben. Der Agent macht beim nächsten Durchlauf weiter.", ticket=item_link(project, wid)), chat_id=chat)
     return True
 
