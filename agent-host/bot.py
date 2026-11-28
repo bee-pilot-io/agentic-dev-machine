@@ -323,7 +323,7 @@ def esc_action(tg, chat, user, kind, project, wid):
         return
     if kind == "blk_retry":
         ado.set_tags(project, wid, remove=["blocked"])
-        D.set_mem(p, wid, runs_PLAN=0, runs_UMSETZUNG=0, runs_NACHARBEIT=0, notified_blocked=False,
+        D.set_mem(p, wid, runs_PLAN=0, runs_UMSETZUNG=0, runs_NACHARBEIT=0, notified_blocked=False, ci_failures=0,
                   blocker_versuche=0, blocker_eskaliert=False, blocked_seit=None, blocked_art=None, wartet_auf=[])
         ado.add_comment(project, wid, f"**{user} via Telegram:** erneut versuchen.")
         tg.send(tr("🔁 {ticket} wird erneut versucht.", ticket=item_link(project, wid)), chat_id=chat)

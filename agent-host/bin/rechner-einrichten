@@ -2,7 +2,7 @@
 # Richtet eine agentic-dev-machine ein (Ubuntu 24.04+). Idempotent – jeder Teil kann erneut gestartet werden.
 # Üblicherweise ruft einrichtung/neue-maschine.sh (auf deinem Laptop) alle Teile der Reihe nach auf.
 #
-#   sudo bash rechner-einrichten system --admin <admin> [--ohne-sprache] [--extras gcloud,tofu,postgres]   # 1. root: System, Benutzer, Werkzeuge
+#   sudo bash rechner-einrichten system --admin <admin> [--ohne-sprache] [--ohne-browser] [--extras gcloud,tofu,postgres]   # 1. root: System, Benutzer, Werkzeuge
 #   rechner-einrichten anmelden [--tracker ado|linear]  # 2. Admin, geführt: GitHub, Tracker (ADO oder Linear+GitHub), Claude, Codex, Telegram
 #   rechner-einrichten verbinden --rechner <name> [--kanal stabil|vorab] [--org <ado-org>] [--ohne-monitor]
 #                                                        # 3. Admin: Rechner-Konfiguration, Selbst-Update, Dienste, erste Version
@@ -26,6 +26,7 @@ while [ $# -gt 0 ]; do
     --ohne-monitor) MONITOR=nein; shift ;;
     --tracker) TRACKER="$2"; shift 2 ;;               # ado | linear (sonst Frage in „anmelden“)
     --ohne-sprache) SPRACHE=0; shift ;;
+    --ohne-browser) BROWSER=0; shift ;;               # keine Systembibliotheken für Browser-Tests (Playwright/Chromium)
     --arbeitsplatz) ARBEITSPLATZ=ja; shift ;;         # vorhandener Arbeitsrechner: keine Firewall, kein Komplett-Update, kein Swap
     --extras) EXTRAS="$2"; shift 2 ;;   # projektspezifisch, kommagetrennt: gcloud,tofu,postgres
     *) echo "Unbekannt: $1"; exit 2 ;;
@@ -170,6 +171,22 @@ echo "$(whoami): node $(node -v), claude $(claude --version 2>/dev/null | cut -d
 EOS
     } | sudo -u "$U" -H bash -s "$NVM_VERSION" "$EXTRAS"
   done
+
+  if [ "${BROWSER:-1}" = 1 ]; then
+    # Frontend-CIs starten Chromium (Playwright: E2E, Storybook, Figma-Vergleich). Auf einem frischen Ubuntu fehlen dafür
+    # rund 70 Systembibliotheken – die CI bricht dann bei „Chromium ready“ ab und Agenten drehen Runden am Code.
+    # Die Liste liefert Playwright selbst (Probelauf als Agent, ohne root), installiert wird hier als root.
+    schritt "Systembibliotheken für Browser-Tests (Playwright/Chromium)"
+    pakete=$(sudo -u "$AGENT" -H bash -lc 'cd /tmp && npx -y playwright install-deps --dry-run chromium 2>/dev/null' \
+      | grep -E '^  [a-z0-9][a-z0-9.+-]+$' | tr -d ' ' | tr '\n' ' ' || true)
+    if [ -n "$pakete" ]; then
+      # shellcheck disable=SC2086
+      laeuft "$(echo $pakete | wc -w) Pakete installieren" apt-get install -y -qq --no-install-recommends $pakete \
+        || echo "   Hinweis: Browser-Bibliotheken nicht vollständig – später: sudo npx playwright install-deps chromium"
+    else
+      echo "   ✓ vorhanden"
+    fi
+  fi
 
   if [ "$SPRACHE" = 1 ]; then
     schritt "Spracherkennung für Telegram (lokal, faster-whisper)"

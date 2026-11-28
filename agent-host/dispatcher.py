@@ -2849,7 +2849,8 @@ def open_findings(p, wid):
     return out, pr_id
 
 
-LOTSE_AKTION = {"fortsetzen": N_("fortsetzen"), "akzeptieren": N_("akzeptieren"), "neu_planen": N_("neu_planen")}  # Telegram
+LOTSE_AKTION = {"fortsetzen": N_("fortsetzen"), "akzeptieren": N_("akzeptieren"), "neu_planen": N_("neu_planen"),
+                "umgebung": N_("umgebung")}  # Telegram
 
 
 def escalate_to_human(p, wid, titel, grund, ohne_lotse=False):
@@ -3261,6 +3262,22 @@ def lotse_ausfuehren(cfg, p, wid, titel, erg, befunde, pr_id, art):
         ado.set_tags(p["project"], wid, remove=weg_tags + ["changes-requested"])
         set_mem(p, wid, eskaliert=None, **{f"bestanden_pr_{pr_id}": True})
         ado.add_comment(p["project"], wid, kopf + f"\n\nPR übernommen, Hinweise ausgelagert nach AB#{neu} (New).")
+    elif aktion == "umgebung":
+        # Die Maschine kann den Job nicht ausführen. Weitere Runden würden nur Kontingent verbrauchen und den Code
+        # verschlimmbessern: blockieren (ohne automatischen Neuversuch) und sagen, was auf der Maschine fehlt.
+        behebung = str(erg.get("behebung") or erg.get("begruendung") or "")[:1500]
+        ado.set_tags(p["project"], wid, remove=["lotse", "needs-human", "changes-requested"])
+        mark_blocked(p, wid, f"Maschine/Umgebung: {erg.get('ursache', '–')}", art="umgebung")
+        set_mem(p, wid, ci_failures=0, runs_NACHARBEIT=0, eskaliert=None, blocker_eskaliert=True, notified_blocked=True)
+        ado.add_comment(p["project"], wid, kopf + f"\n\n**Auf der Maschine zu beheben:**\n{behebung}\n\n"
+                        "Danach in Telegram „Behoben – erneut versuchen“ drücken. Bis dahin ruht das Ticket.")
+        notify(tr("🔧 <b>Maschine muss repariert werden</b> · {projekt} · {item}\n{titel}\n\n<b>Ursache:</b> {ursache}\n"
+                  "<b>Zu tun:</b> {behebung}\n\n<i>Weitere Runden helfen hier nicht – das Ticket ruht, bis die Maschine "
+                  "repariert ist.</i>", projekt=esc(p["project"]), item=item_link(p["project"], wid), titel=esc(titel[:80]),
+                  ursache=esc(kurz_fuer_handy(str(erg.get("ursache", "–")), 250)), behebung=esc(kurz_fuer_handy(behebung, 400))),
+               [[{"text": tr("✅ Behoben – erneut versuchen"), "callback_data": f"blk_retry|{p['project']}|{wid}"},
+                 {"text": tr("✋ Ich schaue selbst"), "callback_data": f"esc_hold|{p['project']}|{wid}"}]],
+               projekt=p["project"])
     elif aktion == "neu_planen":
         set_mem(p, wid, lotse_anleitung=str(erg.get("anleitung") or "")[:4000], review_round=0, plan_checked=None,
                 runs_PLAN=0, runs_UMSETZUNG=0, runs_NACHARBEIT=0, ci_failures=0)
@@ -3279,9 +3296,9 @@ def lotse_ausfuehren(cfg, p, wid, titel, erg, befunde, pr_id, art):
     with locked_json("lotse", default={"queue": [], "entscheidungen": []}) as l:
         l["entscheidungen"] = [eintrag] + l.get("entscheidungen", [])[:49]
     journal("lotse", projekt=p["project"], item=wid, aktion=aktion, anlass=art, ursache=eintrag["ursache"])
-    symbol = {"fortsetzen": "🔁", "akzeptieren": "✅", "neu_planen": "🧭", "mensch": "🙋"}[aktion]
+    symbol = {"fortsetzen": "🔁", "akzeptieren": "✅", "neu_planen": "🧭", "mensch": "🙋", "umgebung": "🔧"}[aktion]
     push_recent(f"{symbol} {p['project']} AB#{wid}: Lotse → {aktion}")
-    if aktion != "mensch":
+    if aktion not in ("mensch", "umgebung"):
         notify(tr("{symbol} <b>Ticket-Lotse: {aktion}</b> · {item}\n{titel}\n{inhalt}", symbol=symbol,
                   aktion=esc(tr(LOTSE_AKTION.get(aktion, aktion))), item=item_link(p['project'], wid), titel=esc(titel[:80]),
                   inhalt=esc(kurz_fuer_handy(eintrag['ursache'] + ' ' + eintrag['begruendung'], 300))), projekt=p["project"])
@@ -4024,7 +4041,9 @@ def state_check(cfg, all_items):
 # ================================================================ Blocker-Prüfung
 
 BLOCKER_STUFEN_H = [1, 2, 4, 8, 24]                     # Abstand vor dem n-ten automatischen Versuch
-BLOCKER_MAX = {"agent": 3, "dispatcher": 2, "fortschritt": 1, "mensch": 0}   # danach erst der Mensch
+BLOCKER_MAX = {"agent": 3, "dispatcher": 2, "fortschritt": 1, "mensch": 0, "umgebung": 0}   # danach erst der Mensch
+# „umgebung“: Die Maschine kann den Job nicht ausführen (Werkzeug, Bibliothek, Repo, Zugang fehlt). Kein automatischer
+# Neuversuch und keine Nacharbeit – der Code ist nicht schuld; erst nach „Behoben – erneut versuchen“ geht es weiter.
 
 
 def jetzt_iso():
@@ -4033,7 +4052,7 @@ def jetzt_iso():
 
 def wartet_auf_mensch(p, it):
     m = mem(p, it["id"])
-    return bool(m.get("blocker_eskaliert")) or m.get("blocked_art") == "mensch"
+    return bool(m.get("blocker_eskaliert")) or m.get("blocked_art") in ("mensch", "umgebung")
 
 
 def blocker_grund(p, wid):
@@ -4065,7 +4084,7 @@ def blocker_pruefung(cfg, all_items):
                 if not m.get("blocked_seit"):
                     set_mem(p, wid, blocked_seit=jetzt_iso(), blocked_art=art)
                     m = mem(p, wid)
-                if art == "mensch":
+                if art in ("mensch", "umgebung"):
                     continue
                 offen = offene_vorgaenger(p, it)
                 if offen:

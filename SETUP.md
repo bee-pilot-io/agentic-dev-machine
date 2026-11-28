@@ -122,7 +122,7 @@ Then it runs in four parts. Each part can be repeated on the machine on its own.
 
 | Part | What happens | Duration |
 |---|---|---|
-| **1 System** (root) | security updates, packages, Docker, firewall (inbound SSH only), swap, users *admin* (with sudo) and `agent` (without sudo), Node 24, Claude Code, Codex, Codex sandbox | 5–15 min |
+| **1 System** (root) | security updates, packages, Docker, firewall (inbound SSH only), swap, users *admin* (with sudo) and `agent` (without sudo), Node 24, Claude Code, Codex, Codex sandbox, system libraries for browser tests (Playwright/Chromium; skip with `--ohne-browser`) | 5–15 min |
 | **2 Sign-ins** (admin, guided) | the credentials from section 2: tracker, GitHub, Claude, ChatGPT, Telegram, optionally Dev Tunnel. Anything that already works is skipped | 10 min |
 | **3 Connect** | machine configuration (`~/.config/agent-host/rechner/`, with local git history), self-update every 5 minutes, services (dispatcher, Telegram bot, dashboard), installation of the version | 3 min |
 | **4 Checklist** | checks everything and shows what is still missing | 1 min |
@@ -232,6 +232,7 @@ user gets no data of projects they may not see.
 | No `/start` message detected | send `/start` to the right bot, then `rechner-einrichten anmelden` |
 | Telegram is silent | `rechner-einrichten pruefen`; services of the agent user: `sudo -u agent XDG_RUNTIME_DIR=/run/user/$(id -u agent) systemctl --user list-units 'agent-*'` (`agent-dispatcher`, `agent-bot@…`) |
 | The agent does not work | project in observe mode? dispatcher paused (`/weiter`)? subscription at its limit (dashboard → Quotas)? |
+| "🔧 The machine needs fixing" in Telegram | the ticket pilot found a cause on the machine (missing tool, library, repo or access) – more rounds would not help. Fix it as described, then tap "Fixed – try again" |
 | Dashboard not reachable | `systemctl --user status claude-monitor claude-monitor-chat` (as admin); tunnel: `~/claude-monitor/tunnel-einrichten.sh` (expires after 30 days) |
 | An update fails | read the Telegram message; `aktualisieren --nur-pruefen`; log: `journalctl --user -u agent-host-update` (as admin) |
 
