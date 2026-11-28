@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.2.1 – 2026-11-28
+- No self-generated work, no duplicate reviews
+
 ## 2.2.0 – 2026-11-28
 - 24/7 flow: questions up front, conflict-free lanes, batched learning
 
