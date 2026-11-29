@@ -48,7 +48,8 @@ class Fake:
 
     def zeit(s):
         s.uhr += 1
-        return f"2026-11-27T10:{s.uhr // 60:02d}:{s.uhr % 60:02d}.000Z"
+        # heutiges Datum: erledigt_seit_ids vergleicht mit dem echten „heute“ (festes Datum ließ den Test ab dem 29.11. scheitern)
+        return f"{__import__('datetime').date.today():%Y-%m-%d}T10:{s.uhr // 60:02d}:{s.uhr % 60:02d}.000Z"
 
     def issue_neu(s, title, state="Backlog", labels=(), sortOrder=0.0, description="", parent=None):
         s.n += 1
@@ -456,7 +457,7 @@ f.issues[1]["labelIds"].append("L3")
 c.set_tags("app", 6, add=["needs-human"])
 assert c.needs_human_ids("app") == [6]
 c.update_item("app", 2, {"System.State": "Closed"})
-assert c.erledigt_seit_ids("app", 1) == [2]
+assert c.erledigt_seit_ids("app", 1) == [2], c.erledigt_seit_ids("app", 1)
 assert c.geaendert_seit_ids("app", f.issues[2]["updatedAt"]) == [2]
 assert [i["id"] for i in c.items("app", [4, 1, 99])] == [4, 1]
 
@@ -657,7 +658,7 @@ fe = Fake(status=[("Backlog", "backlog"), ("Todo", "unstarted"), ("In Review", "
 c, f = neu(fe)
 r1 = c.einrichten_team("WEB")
 assert r1.get("team_beigetreten") and getattr(fe, "mitglied") == ["T1"], "Agent tritt dem Team bei"
-assert set(r1["status_angelegt"]) == {"Ready for Agent", "Planning", "Planned", "In Development", "Pull Request"}
+assert set(r1["status_angelegt"]) == {"Ready for Agent", "Analyse", "Planning", "Planned", "In Development", "Pull Request"}
 assert set(r1["status_vorhanden"]) == {"Backlog", "In Review", "Done", "Canceled"} and r1["workspace"] == "beispiel"
 assert "Todo" in {s["name"] for s in f.states.values()}                # Vorhandenes bleibt
 assert set(r1["labels_angelegt"]) == set(LG.AGENTIC_LABELS) - {"agentic", "bug", "expedite"}
@@ -670,7 +671,7 @@ f.automatik_verboten = False
 f.automatik = [a for a in f.automatik if a["id"] != "G4"]
 r2 = neu(fe)[0].einrichten_team("WEB")
 assert "team_beigetreten" not in r2 and fe.mitglied == ["T1"], "schon Mitglied → kein zweiter Beitritt"
-assert r2["status_angelegt"] == [] and r2["labels_angelegt"] == [] and len(r2["status_vorhanden"]) == 9
+assert r2["status_angelegt"] == [] and r2["labels_angelegt"] == [] and len(r2["status_vorhanden"]) == 10
 assert c.workspace() == "beispiel"
 r = c.einrichten_repo("acme/app")
 assert "allow_auto_merge" in r["gesetzt"] and "branch_schutz_main" in r["gesetzt"] and not r["fehlt"]

@@ -873,4 +873,9 @@ KATALOG = {
     "⏱ Volle CI auf main · {projekt}: Zeitlimit erreicht ({minuten} Min.) – kein Bug angelegt. Protokoll: {log}": (
         "⏱ Full CI on main · {projekt}: time limit reached ({minuten} min) – no bug created. Log: {log}",
         "⏱ CI completa en main · {projekt}: límite de tiempo alcanzado ({minuten} min) – no se creó ningún bug. Registro: {log}"),
+    # ── Flow v3: Ticket-Sitzungen
+    "Sitzung": ("Session", "Sesión"),
+    "❓ <b>Frage</b> · {item}\n{titel}\n{frage}\nAntwort im Ticket oder unter „Braucht dich“ – die Sitzung macht danach dort weiter.": (
+        "❓ <b>Question</b> · {item}\n{titel}\n{frage}\nAnswer in the ticket or under “Needs you” – the session then continues right there.",
+        "❓ <b>Pregunta</b> · {item}\n{titel}\n{frage}\nResponde en el ticket o en «Te necesita»: la sesión continúa justo ahí."),
 }

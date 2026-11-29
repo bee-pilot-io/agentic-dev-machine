@@ -18,6 +18,9 @@ class FakeAdo(hostlib.AdoFachlich):
     def comments(s, *a, **k): return []
 hostlib.Ado = FakeAdo
 import dispatcher as D
+
+# Dieser Test prüft den alten Ablauf (vor Flow v3); er bleibt per Schalter flow: alt erreichbar.
+D.sitzung.aktiv = lambda cfg: False
 D.is_limited = lambda k: False
 D.notify = lambda *a, **k: None
 cfg = {"projects": [{"project": "SHOP", "repo_id": "r", "path": "/nicht-da"}], "plan_pruefung": False}

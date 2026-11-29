@@ -24,14 +24,17 @@ max_impl_per_repo: 3       # parallele Spuren je Repo; überschneidende Bereiche
 wip_in_review: 3
 max_runs_per_phase: 4
 max_review_rounds: 2
+flow: v3                  # v3: eine Sitzung je Ticket (Analyse → Planung → Umsetzung → Review → Bericht) | alt
+sitzung_modell: {ANALYSE: opus, PLANUNG: opus, UMSETZUNG: sonnet, NACHBESSERN: sonnet, BERICHT: sonnet}
+wip_tickets: 6            # höchstens so viele Tickets gleichzeitig in Planung/Umsetzung/Review (Analysen laufen voraus)
 pr_ci: schnell            # schnell: PR-CI nur Build + geänderter Bereich (CI_SCHNELL=1), volle Suite nachgelagert | voll
 integration_ci_min: 360   # volle CI auf main nach Merges höchstens alle N Minuten (0 = nur nachts)
 voll_ci_timeout_min: 180  # Zeitlimit der vollen CI (Zeitlimit = Hinweis, kein Bug-Ticket)
-klaerung_backlog: true    # Fragen nur in der Planung: Ticket → Backlog + Label „klaerung“, Antwort im Ticket, Label entfernen
+klaerung_backlog: true    # nur flow: alt – Fragen nur in der Planung: Ticket → Backlog + Label „klaerung“, Antwort im Ticket, Label entfernen
 bereich_bis_merge: true   # Bereiche bleiben bis zum Merge belegt → keine Merge-Konflikte durch parallele Arbeit
-lernen_takt: gebuendelt   # Lernen nachts (lern_stunde) oder im Leerlauf | sofort
+lernen_takt: gebuendelt   # nur flow: alt – Lernen nachts (lern_stunde) oder im Leerlauf | sofort
 lern_stunde: 3
-kette_abstand_min: 120    # Ketten-Analyse höchstens alle N Minuten
+kette_abstand_min: 120    # nur flow: alt – Ketten-Analyse höchstens alle N Minuten
 pruef_tickets: false      # Lernen schlägt keine „Mechanische Prüfung“-Tickets vor (keine selbst erzeugte Arbeit)
 voll_ci_bug_vorrang: false  # Volle CI auf main rot → Bug ohne Vorrang (true: expedite, ganz oben)
 notify_job_start: true

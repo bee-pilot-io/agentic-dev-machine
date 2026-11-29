@@ -10,6 +10,9 @@ class FakeAdo:
     def add_comment(s, proj, wid, t): KOMM.append((wid, t))
 hostlib.Ado = FakeAdo
 import dispatcher as D
+
+# Dieser Test prüft den alten Ablauf (vor Flow v3); er bleibt per Schalter flow: alt erreichbar.
+D.sitzung.aktiv = lambda cfg: False
 D.push_recent = lambda *a: None
 P = {"project": "SHOP"}
 def it(wid, st="Ready for Agent", tags="", vor=(), rev=1):

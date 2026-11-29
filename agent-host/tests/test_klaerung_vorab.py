@@ -32,6 +32,9 @@ class FakeAdo(hostlib.AdoFachlich):
 
 hostlib.Ado = FakeAdo
 import dispatcher as D
+
+# Dieser Test prüft den alten Ablauf (vor Flow v3); er bleibt per Schalter flow: alt erreichbar.
+D.sitzung.aktiv = lambda cfg: False
 ado = D.ado
 D.notify = lambda *a, **k: LOG.append(("notify", a[0][:30]))
 D.board_spalte = lambda *a: None

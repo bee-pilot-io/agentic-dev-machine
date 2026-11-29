@@ -22,16 +22,16 @@ flowchart LR
     H1["🧑 You<br/>ticket with acceptance criteria<br/>→ Ready for Agent"]
     subgraph M["🖥️ agentic-dev-machine"]
         direction LR
-        P["🧭 Plan<br/>Claude"] --> I["🛠️ Implement<br/>Codex / Claude"]
+        A["🔎 Analyse<br/>integration guide"] --> P["🧭 Plan"] --> I["🛠️ Implement"]
         I --> C["✅ CI<br/>your check script"]
         C --> R["🔍 Review<br/>the other model"]
         R -- "changes requested" --> I
     end
     H2["🧑 You<br/>approve or merge"]
     D["🚀 Merged & deployed"]
-    H1 --> P
+    H1 --> A
     R -- "passed" --> PR["📬 Pull request"] --> H2 --> D
-    P -. "all questions up front<br/>(Backlog + label klaerung)" .-> H1
+    A -. "questions → the session waits<br/>for your answer" .-> H1
 ```
 
 **Where the time goes – before and after:**
@@ -54,7 +54,8 @@ flowchart TB
 |---|---|
 | **Two models check each other** | One model implements, the other reviews – blockers go back automatically, after a fixed number of rounds a human decides |
 | **Runs on your subscriptions** | Claude and ChatGPT subscriptions first, then extra credits, then an API key with a daily budget – you see every cost |
-| **Questions first, then 24/7** | All questions are asked once, before building; afterwards a batch of tickets runs through without you |
+| **One session per ticket** | Like working with a coding assistant: the same agent session analyses, plans, implements, fixes review findings and writes the final report – it never loses context |
+| **Questions where they arise** | A session with a question waits (in any column) until you answer – in the ticket or under *Needs you* – and continues right there |
 | **Conflict-free lanes** | Each plan names the areas it touches; overlapping tickets run one after another, the rest in parallel |
 | **Many projects in parallel** | One machine serves several repos/boards; WIP limits, priorities and ticket chains keep the flow moving |
 | **Humans stay in control** | Observe mode first, questions and approvals in Telegram, protected `main`, every decision logged |

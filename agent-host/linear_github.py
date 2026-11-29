@@ -46,6 +46,7 @@ ISSUE_SEITE = 25
 STATUS = [
     ("Backlog", "backlog", "#bec2c8", "New"),
     ("Ready for Agent", "unstarted", "#e2e2e2", "Ready for Agent"),
+    ("Analyse", "started", "#bb87fc", "Analyse"),                   # Flow v3: Ticket verstehen, alle Fragen klären
     ("Planning", "started", "#f2c94c", "Planning"),
     ("Planned", "started", "#f2994a", "Active"),
     ("In Development", "started", "#5e6ad2", "Active"),
@@ -59,10 +60,10 @@ LINEAR_ZU_ADO = {n.lower(): a for n, _, _, a in STATUS}
 # ein fremdes „Todo“ ist keine Freigabe für den Agenten, nur „Ready for Agent“ ist eine.
 TYP_ZU_ADO = {"triage": "New", "backlog": "New", "unstarted": "New", "started": "Active",
               "completed": "Closed", "canceled": "Removed"}
-ADO_ZU_LINEAR = {"New": "Backlog", "Ready for Agent": "Ready for Agent", "Planning": "Planning", "Active": "Planned",
+ADO_ZU_LINEAR = {"New": "Backlog", "Ready for Agent": "Ready for Agent", "Analyse": "Analyse", "Planning": "Planning", "Active": "Planned",
                  "In Review": "In Review", "Closed": "Done", "Done": "Done", "Removed": "Canceled",
                  "Resolved": "In Review"}
-OFFENE_STATUS = [n for n, *_ in STATUS[:7]]                          # Backlog … Pull Request
+OFFENE_STATUS = [n for n, *_ in STATUS[:8]]                          # Backlog … Pull Request
 # Offen = jeder nicht abgeschlossene Status – auch fremde wie Linears „In Progress“, sonst verschwinden Tickets
 # aus dem Blick des Dispatchers, sobald jemand (oder Linears GitHub-Automatik) sie dorthin zieht.
 OFFENE_TYPEN = ["triage", "backlog", "unstarted", "started"]
