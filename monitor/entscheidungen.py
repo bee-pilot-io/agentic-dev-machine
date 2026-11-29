@@ -69,6 +69,30 @@ def eskalation_empfehlung(text):
     return "esc_retry"
 
 
+try:
+    ICH = (ado.me() or {}).get("id")      # Konto des Agent-Hosts: seine Kommentare sind die Seite „Agent“ im Chat
+except Exception:
+    ICH = None
+AGENT_ANFANG = ("**Info von Agent:", "**Agent-Host", "## 🧭", "## 🗺", "## ❓", "## ✅", "## 🏁")
+
+
+def verlauf(kommentare, texte):
+    """Gespräch zum Ticket für das Chatfenster: älteste zuerst, höchstens 12 Beiträge."""
+    v = []
+    for c, t in list(zip(kommentare, texte))[:12][::-1]:
+        if not t.strip():
+            continue
+        von, name = (c.get("createdBy") or {}), ""
+        m = re.match(r"\s*\*\*Antwort von (.+?) via [^*]+:\*\*", t)     # Antwort aus Telegram/Dashboard, vom Host-Konto geschrieben
+        if m:
+            agent, name = False, m.group(1)
+        else:
+            agent = (ICH and von.get("id") == ICH) or t.lstrip().startswith(AGENT_ANFANG)
+        v.append({"id": c.get("id"), "von": "agent" if agent else "mensch", "name": name or von.get("displayName") or "",
+                  "zeit": c.get("createdDate") or "", "text": t.strip()[:4000]})
+    return v
+
+
 out = []
 for p in cfg["projects"]:
     P = p["project"]
@@ -84,17 +108,18 @@ for p in cfg["projects"]:
         kommentare = ado.comments(P, wid, top=15)                                          # neueste zuerst
         texte = [html_to_text(c.get("text", "")) for c in kommentare]
         kid = lambda i: (kommentare[i].get("id") if i is not None and i < len(kommentare) else 0)
+        basis["verlauf"] = verlauf(kommentare, texte)
         if klaerung:
             frage_idx = next((i for i, t in enumerate(texte) if parse_fragen(t)), None)
             if frage_idx is not None:
-                out.append(dict(basis, typ="frage", klaerung=True, fragen=parse_fragen(texte[frage_idx]),
+                out.append(dict(basis, typ="frage", klaerung=True, fragen=parse_fragen(texte[frage_idx]), kommentar_id=kid(frage_idx),
                                 schluessel=f"frage|{P}|{wid}|{kid(frage_idx)}"))
             continue
         if has_tag(it, "needs-human"):
             frage_idx = next((i for i, t in enumerate(texte) if parse_fragen(t)), None)
             esk_idx = next((i for i, t in enumerate(texte) if any(m in t for m in MARKER_ESKALATION)), None)
             if frage_idx is not None and (esk_idx is None or frage_idx <= esk_idx):
-                out.append(dict(basis, typ="frage", fragen=parse_fragen(texte[frage_idx]),
+                out.append(dict(basis, typ="frage", fragen=parse_fragen(texte[frage_idx]), kommentar_id=kid(frage_idx),
                                 schluessel=f"frage|{P}|{wid}|{kid(frage_idx)}"))
                 continue
             t = texte[esk_idx] if esk_idx is not None else (texte[0] if texte else "")

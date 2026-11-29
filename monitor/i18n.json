@@ -3486,5 +3486,33 @@
  "Maschinen-Repo: Prozess-PRs (öffentliches Repo: Updates ohne Token)": {
   "en": "Machine repo: process PRs (public repo: updates without a token)",
   "es": "Repo de la máquina: PRs de proceso (repo público: actualizaciones sin token)"
+ },
+ "Agent": {
+  "en": "Agent",
+  "es": "Agente"
+ },
+ "Chat mit den offenen Fragen öffnen": {
+  "en": "Open the chat with the open questions",
+  "es": "Abrir el chat con las preguntas abiertas"
+ },
+ "Mensch": {
+  "en": "Human",
+  "es": "Persona"
+ },
+ "mehr anzeigen": {
+  "en": "show more",
+  "es": "mostrar más"
+ },
+ "⛔ Stop! Entscheidung": {
+  "en": "⛔ Stop! Decision needed",
+  "es": "⛔ ¡Alto! Decisión pendiente"
+ },
+ "✅ Zu diesem Ticket ist nichts mehr offen – vermutlich schon beantwortet. Die Sitzung arbeitet weiter.": {
+  "en": "✅ Nothing is open for this ticket any more – probably already answered. The session continues.",
+  "es": "✅ Ya no hay nada pendiente en este ticket; probablemente ya se respondió. La sesión continúa."
+ },
+ "💬 Chat zum Ticket {item}": {
+  "en": "💬 Chat for ticket {item}",
+  "es": "💬 Chat del ticket {item}"
  }
 }

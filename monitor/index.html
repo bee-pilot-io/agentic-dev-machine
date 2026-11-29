@@ -337,6 +337,18 @@
   #wizard .meld { font-size: 12px; color: var(--muted); }
   #wizard .meld.fehl { color: var(--err); }
   #wizard .liste li { margin: 3px 0; }
+  /* ---- Chat zum Ticket (29.11.): Gespräch mit der Sitzung, darunter die offenen Fragen ---- */
+  #wizard .chat { display: flex; flex-direction: column; gap: 8px; max-height: 42vh; overflow: auto; padding: 4px 2px 10px; margin-bottom: 6px; border-bottom: 1px solid var(--border); }
+  #wizard .bl { max-width: 86%; border: 1px solid var(--border); border-radius: 12px; padding: 7px 10px; font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #wizard .bl.agent { align-self: flex-start; background: var(--bg); border-bottom-left-radius: 4px; }
+  #wizard .bl.mensch { align-self: flex-end; background: color-mix(in srgb, var(--accent) 14%, transparent); border-bottom-right-radius: 4px; }
+  #wizard .bl .wer { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+  #wizard .bl.lang .tx2 { max-height: 9em; overflow: hidden; }
+  #wizard .bl .mehr { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 2px 0 0; font-size: 11.5px; }
+  .stopp { background: var(--err); color: #fff; border: 0; border-radius: 6px; padding: 1px 7px; font-size: 11.5px; font-weight: 600; cursor: pointer; margin-left: 4px; }
+  .stopp:hover { filter: brightness(1.1); }
+  .liste li[data-chat] { cursor: pointer; }
+  .liste li[data-chat]:hover b { text-decoration: underline; }
   /* ---- Fortschritt (25.11.): Füllung der Welle(n) über den laufenden Agenten, Balken je Agent ---- */
   .fuell { margin: 0 0 12px; }
   .fuell .zeile { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; margin-bottom: 5px; }
@@ -775,7 +787,7 @@ const KACHELN = {
   braucht: { get titel() { return t('Braucht dich'); }, icon: '🙋', breite: 4, render: (d, D) => {
     const b = D.braucht || [], ic = { mensch: '🙋', blockiert: '⛔', konflikt: '🔀', pause: '⏸', fehler: '⚠️' };
     return { sub: b.length ? t('{n} offen', { n: b.length }) : '', body: b.length ? '<ul class="liste">' + b.map(x =>
-      `<li><span class="ic">${ic[x.art] || '•'}</span><span class="tx"><b class="ell">${verlinke(x.text, x.projekt)}</b><div class="de">${esc(x.detail)}</div></span></li>`).join('') +
+      `<li${x.wid ? ` data-chat="${esc(x.projekt)}|${x.wid}" title="${esc(t('Chat mit den offenen Fragen öffnen'))}"` : ''}><span class="ic">${ic[x.art] || '•'}</span><span class="tx"><b class="ell">${x.wid ? esc(x.text) : verlinke(x.text, x.projekt)}</b><div class="de">${esc(x.detail)}</div></span></li>`).join('') +
       '</ul>' + `<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="knopf prim" data-wizard="1">${t('🧭 Entscheidungen durchgehen')}</button><button class="knopf" data-geh="tg">${t('In Telegram antworten →')}</button></div>`
       : ruhig('✅', t('Nichts wartet auf dich.')) + `<div style="margin-top:10px"><button class="knopf" data-wizard="1">${t('🧭 Offene Entscheidungen prüfen')}</button></div>` };
   } },
@@ -800,7 +812,11 @@ const KACHELN = {
         const tip = (lim ? t('{spalte}: {n} von WIP-Limit {lim}', { spalte: c.name, n, lim }) : `${c.name}: ${n}`) + (n ? '\n' + c.items.slice(0, 8).map(i => `${i.kennung || kennung(i.id, p)} ${i.titel}`).join('\n') + (n > 8 ? '\n' + t('… und {n} weitere', { n: n - 8 }) : '') + '\n' + t('(Klick klappt die Liste auf)') : '');
         h += `<span class="lab">${esc(c.name)}</span><div class="trk" data-toggle="${esc(key)}" data-tip="${esc(tip)}"><div class="fill${ueber ? ' ueber' : ''}" style="width:${n / max * 100}%"></div>
           ${lim ? `<div class="wipm" style="left:${lim / max * 100}%"></div>` : ''}</div><span class="val">${n}${lim ? `<span class="note">/${lim}</span>` : ''}${ueber ? ' ⚠' : ''}</span>`;
-        if (ui.offen[key] && n) h += `<div class="items">${c.items.map(i => `<div>${ab(i.id, p)} ${esc(i.titel)}${i.typ === 'Bug' ? ' <span class="pill">Bug</span>' : ''}${(i.tags || []).map(tag => ` <span class="pill">${esc(tag)}</span>`).join('')}${(wartet[i.id] || []).length ? ` <span class="note">${t('wartet auf {items}', { items: wartet[i.id].map(w => ab(w, p)).join(', ') })}</span>` : ''}</div>`).join('')}</div>`;
+        // Karten mit offener Entscheidung bleiben in ihrer Spalte immer sichtbar – Klick öffnet den Chat zum Ticket
+        const zeigen = ui.offen[key] ? c.items : c.items.filter(i => (i.tags || []).includes('needs-human'));
+        if (zeigen.length) h += `<div class="items">${zeigen.map(i => `<div>${ab(i.id, p)} ${esc(i.titel)}${i.typ === 'Bug' ? ' <span class="pill">Bug</span>' : ''}${(i.tags || []).map(tag => tag === 'needs-human'
+          ? ` <button class="stopp" data-chat="${esc(p)}|${i.id}" title="${esc(t('Chat mit den offenen Fragen öffnen'))}">${t('⛔ Stop! Entscheidung')}</button>`
+          : ` <span class="pill">${esc(tag)}</span>`).join('')}${(wartet[i.id] || []).length ? ` <span class="note">${t('wartet auf {items}', { items: wartet[i.id].map(w => ab(w, p)).join(', ') })}</span>` : ''}</div>`).join('')}</div>`;
       }
       h += '</div>';
       const alle = spalten.flatMap(c => c.items), z = tag => alle.filter(i => (i.tags || []).includes(tag)).length;
@@ -1014,7 +1030,8 @@ function verdrahten(d, api, L) {
   on('[data-log]', el => !ui.bearbeiten && el.dataset.log && openLog(el.dataset.log));
   on('[data-toggle]', el => { if (ui.bearbeiten) return; ui.offen[el.dataset.toggle] = !ui.offen[el.dataset.toggle]; renderFlow(flowData, true); });
   on('[data-geh="tg"]', () => showTg());
-  on('[data-wizard]', () => wizardOeffnen());
+  on('[data-wizard]', () => wizardOeffnen(null));
+  on('[data-chat]', (el, ev) => { ev.stopPropagation(); const [p, w] = el.dataset.chat.split('|'); wizardOeffnen({ projekt: p, wid: +w }); });
   on('[data-pwahl]', el => projektWaehlen(el.dataset.pwahl));
   on('[data-psteuer]', async (el, ev) => {
     ev.stopPropagation(); el.disabled = true;
@@ -1470,16 +1487,17 @@ i18nLaden().then(rechteLaden).then(layoutLaden).then(startReiter);   // erst Spr
 /* ------------------------------------------------------------ Wizard „Braucht dich“
    Alle offenen Entscheidungen nacheinander: Option wählen (Empfehlung ⭐ vorausgewählt) oder eigenen Text schreiben.
    „Senden & weiter“ geht sofort über den Bot an den Flow (gleiche Wirkung wie Telegram, Vermerk „via VS Code“). */
-const wz = { liste: [], i: 0, ergebnis: {}, laedt: false, fehler: '' };
+const wz = { liste: [], i: 0, ergebnis: {}, laedt: false, fehler: '', filter: null };
 const WZ_TYP = () => ({ frage: t('❓ Frage des Agenten'), eskalation: t('🧭 Eskalation'), blockiert: t('⛔ Blockiert'), freigabe: t('🟢 Freigabe'), budget: t('💳 Einstellung') });
 
-async function wizardOeffnen() {
+async function wizardOeffnen(filter) {
   $('wizard').classList.add('offen');
+  if (filter !== undefined) wz.filter = filter && filter.wid ? filter : null;   // „Neu laden“ behält den Filter
   wz.laedt = true; wz.fehler = ''; wz.i = 0; wz.ergebnis = {}; wizardRender();
   try {
     const r = await (await fetch('/api/entscheidungen?frisch=1')).json();
     if (!r.ok) throw new Error(r.fehler || t('Abruf fehlgeschlagen'));
-    wz.liste = r.liste || [];
+    wz.liste = (r.liste || []).filter(e => !wz.filter || (e.projekt === wz.filter.projekt && e.wid === wz.filter.wid));
   } catch (ex) { wz.fehler = ex.message; wz.liste = []; }
   wz.laedt = false; wizardRender();
 }
@@ -1497,12 +1515,14 @@ function wzFrei(name, platzhalter) {
 
 function wizardRender() {
   const box = $('wz'), n = wz.liste.length, e = wz.liste[wz.i];
-  const kopf = `<div class="wzkopf"><b>${t('🧭 Entscheidungen')}${n ? ' · ' + t('{i} von {n}', { i: Math.min(wz.i + 1, n), n }) : ''}</b>`
+  const titel = wz.filter ? t('💬 Chat zum Ticket {item}', { item: kennung(wz.filter.wid, wz.filter.projekt) }) : t('🧭 Entscheidungen');
+  const kopf = `<div class="wzkopf"><b>${titel}${n > 1 ? ' · ' + t('{i} von {n}', { i: Math.min(wz.i + 1, n), n }) : ''}</b>`
     + `<button class="knopf" id="wzZu" title="${esc(t('Schließen (Esc)'))}">✕</button></div>`
     + `<div class="wzfort"><i style="width:${n ? Math.round(100 * Math.min(wz.i, n) / n) : 0}%"></i></div>`;
   if (wz.laedt) { box.innerHTML = kopf + `<p class="meld">${t('Lade offene Entscheidungen aus {ziel}…', { ziel: ziel() })}</p>`; return wzVerdrahten(); }
   if (wz.fehler) { box.innerHTML = kopf + `<p class="meld fehl">${t('Fehler: {fehler}', { fehler: esc(wz.fehler) })}</p>`; return wzVerdrahten(); }
-  if (!n) { box.innerHTML = kopf + `<p>${t('✅ Nichts offen – der Flow braucht dich gerade nicht.')}</p>`; return wzVerdrahten(); }
+  if (!n) { box.innerHTML = kopf + `<p>${wz.filter ? t('✅ Zu diesem Ticket ist nichts mehr offen – vermutlich schon beantwortet. Die Sitzung arbeitet weiter.')
+                                                 : t('✅ Nichts offen – der Flow braucht dich gerade nicht.')}</p>`; return wzVerdrahten(); }
   if (!e) {   // Abschluss
     const zeilen = wz.liste.map((x, k) => { const r = wz.ergebnis[k];
       return `<li>${r ? (r.ok ? '✅' : '⚠️') : '⏭'} ${x.wid ? kennung(x.wid, x.projekt) + ' ' : ''}${esc(x.titel)}${r ? ' – ' + esc(r.text) : ' – ' + t('übersprungen')}</li>`; }).join('');
@@ -1513,7 +1533,7 @@ function wizardRender() {
   let body = `<div class="typ">${WZ_TYP()[e.typ] || esc(e.typ)}</div>`
     + `<h3>${e.wid ? `<a href="${esc(e.link)}">${esc(kennung(e.wid, e.projekt))}</a> ` : ''}${esc(e.titel)}</h3>`
     + (e.status ? `<div class="meld">${t('Status: {status}', { status: esc(e.status) })}</div>` : '')
-    + (e.kontext ? `<p class="kontext">${esc(e.kontext)}</p>` : '');
+    + (e.kontext ? `<p class="kontext">${esc(e.kontext)}</p>` : '') + ticketGespraech(e);
   if (e.typ === 'frage') {
     for (const f of e.fragen) {
       const name = 'f_' + f.nr;
@@ -1534,6 +1554,18 @@ function wizardRender() {
     + `<button class="knopf prim los" id="wzLos">${esc(t('Senden & weiter →'))}</button></div>`;
   wzVerdrahten();
 }
+
+function ticketGespraech(e) {
+  // Gespräch zum Ticket wie in einem Chat: Agent links, Mensch rechts; die offene Frage selbst steht darunter als Formular
+  const v = (e.verlauf || []).filter(b => !e.kommentar_id || b.id !== e.kommentar_id);
+  if (!v.length) return '';
+  return '<div class="chat" id="wzChat">' + v.map(b => {
+    const lang = b.text.length > 600 || b.text.split('\n').length > 9;
+    return `<div class="bl ${b.von}${lang ? ' lang' : ''}"><span class="wer">${b.von === 'agent' ? '🤖 ' + t('Agent') : '🧑 ' + esc(b.name || t('Mensch'))}${b.zeit ? ' · ' + esc(tagZeit(b.zeit)) : ''}</span>`
+      + `<div class="tx2">${esc(b.text)}</div>${lang ? `<button class="mehr" data-mehr="1">${t('mehr anzeigen')}</button>` : ''}</div>`;
+  }).join('') + '</div>';
+}
+function tagZeit(iso) { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString(undefined, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
 
 function wzWahl(name) {
   const r = $('wz').querySelector(`input[name="${name}"]:checked`);
@@ -1575,7 +1607,7 @@ async function wizardSenden() {
 
 function wzVerdrahten() {
   const b = $('wz'), on = (id, fn) => { const el = b.querySelector('#' + id); if (el) el.onclick = fn; };
-  on('wzZu', wizardSchliessen); on('wzZu2', wizardSchliessen); on('wzVon', wizardOeffnen);
+  on('wzZu', wizardSchliessen); on('wzZu2', wizardSchliessen); on('wzVon', () => wizardOeffnen());
   on('wzZurueck', () => { wz.i = Math.max(0, wz.i - 1); wizardRender(); });
   on('wzSkip', () => { wz.i++; wizardRender(); });
   on('wzLos', wizardSenden);
@@ -1584,6 +1616,8 @@ function wzVerdrahten() {
   b.querySelectorAll('textarea[data-frei]').forEach(t => t.oninput = () => {
     const r = t.closest('label').querySelector('input'); if (!r.checked) { r.checked = true; r.onchange(); } });
   b.querySelectorAll('a[href]').forEach(a => a.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); oeffne(a.href); });
+  b.querySelectorAll('[data-mehr]').forEach(m => m.onclick = () => { m.closest('.bl').classList.remove('lang'); m.remove(); });
+  const chat = b.querySelector('#wzChat'); if (chat) chat.scrollTop = chat.scrollHeight;   // neueste Nachricht sichtbar
 }
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('wizard').classList.contains('offen')) wizardSchliessen(); });
 /* ------------------------------------------------------------ Extra-Credits: für welches Abo-Limit? (26.11.)

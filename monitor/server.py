@@ -779,10 +779,10 @@ def ideen(ev, board, prs, status, control, menge=None, eingeschraenkt=False):
     kenn = lambda wid, pj: f"{teams[pj]}-{wid}" if teams.get(pj) else f"AB#{wid}"   # Linear: TEAM-123, ADO: AB#123
     for i in alle:
         if "needs-human" in (i.get("tags") or []):
-            braucht.append({"art": "mensch", "text": f"{kenn(i['id'], i['projekt'])} {i['titel']}", "projekt": i["projekt"],
+            braucht.append({"art": "mensch", "text": f"{kenn(i['id'], i['projekt'])} {i['titel']}", "projekt": i["projekt"], "wid": i["id"],
                             "detail": tr("{spalte} · wartet auf deine Entscheidung", sp, spalte=i["spalte"])})
         elif "blocked" in (i.get("tags") or []):
-            braucht.append({"art": "blockiert", "text": f"{kenn(i['id'], i['projekt'])} {i['titel']}", "projekt": i["projekt"],
+            braucht.append({"art": "blockiert", "text": f"{kenn(i['id'], i['projekt'])} {i['titel']}", "projekt": i["projekt"], "wid": i["id"],
                             "detail": tr("{spalte} · blockiert", sp, spalte=i["spalte"])})
     for p in prs:
         if p.get("merge") == "conflicts":
