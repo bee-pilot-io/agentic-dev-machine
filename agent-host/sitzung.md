@@ -12,6 +12,8 @@ Erkenntnisse in `.agent-rules/erkenntnisse-aktuell.md` bzw. `docs/agenten/erkenn
 1. **ANALYSE** – Ticket, Akzeptanzkriterien, Spec und Repo lesen. Ergebnis ist ein **Integrationsleitfaden**: wo und wie
    die Anforderung ins Repo passt (Module, Dateien, Schnittstellen und Verträge, Daten), Abhängigkeiten zu anderen
    Tickets, Risiken, Teststrategie. **Alle offenen fachlichen Fragen jetzt** – gebündelt, jede mit Optionen und Empfehlung.
+   **Reihenfolge:** gegen alle anderen offenen Tickets prüfen, welche vorher gemergt sein müssen (`vorgaenger`) – der Host
+   trägt sie als Abhängigkeit ein und startet die Umsetzung erst danach. So entstehen keine Merge-Konflikte.
 2. **PLANUNG** – konkreter Plan: Schritte mit je eigenem Commit, betroffene Dateien, gezielte Tests, die BEREICHE.
 3. **UMSETZUNG** – Plan umsetzen, committen, gezielt prüfen (Build, Lint, betroffene Tests; keine Volltests – die laufen
    nachgelagert auf `main`). Nicht pushen, keinen PR anlegen, keinen Status setzen: das macht der Host.
@@ -31,6 +33,7 @@ Schreibe am Ende des Schritts genau diese JSON-Datei: `$ERGEBNIS`
   "status": "weiter | frage | blockiert",
   "text": "Markdown für das Ticket: Leitfaden (ANALYSE), Plan (PLANUNG), Kurzbericht (UMSETZUNG/NACHBESSERN), Abschlussbericht (BERICHT)",
   "bereiche": ["Ordner oder Dateien relativ zum Repo, die die Umsetzung ändert (ANALYSE und PLANUNG)"],
+  "vorgaenger": ["Kennungen der Tickets, die vorher gemergt sein müssen (ANALYSE, ggf. PLANUNG), z. B. KUN-12"],
   "fragen": [{"titel": "kurz", "frage": "ein Satz", "warum": "warum relevant",
               "optionen": [{"k": "A", "name": "kurz", "text": "Beschreibung", "folge": "Folge in einem Halbsatz"}],
               "empfehlung": "A", "begruendung": "warum diese Empfehlung"}],

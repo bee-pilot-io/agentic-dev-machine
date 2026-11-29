@@ -117,31 +117,13 @@ def eigene_bereiche(D, s):
     return {b for b in map(D._bereich_norm, s.get("bereiche") or []) if b and b not in D.BEREICH_SAMMELDATEIEN}
 
 
-def spur_frei(D, p, wid, alle):
-    """Konfliktfreie Spuren: Die Umsetzung startet erst, wenn kein anderes Ticket mit überschneidenden Bereichen seine
-    Spur belegt – belegt ist sie ab dem Start der Umsetzung bis zum Merge (s["spur"]). Nur begonnene Tickets zählen,
-    sonst blockierten sich zwei wartende gegenseitig."""
-    b = eigene_bereiche(D, lesen(D, p, wid))
-    if not b:
-        return True
-    for w, s in alle.items():
-        if w != wid and s.get("spur") and s.get("schritt") in SPUR_SCHRITTE \
-                and D.bereiche_ueberlappen(b, eigene_bereiche(D, s)):
-            if lesen(D, p, wid).get("wartet_auf_spur") != w:
-                setzen(D, p, wid, wartet_auf_spur=w)
-                D.journal("reihenfolge", projekt=p["project"], item=wid, wartet_auf=[w])
-            return False
-    if lesen(D, p, wid).get("wartet_auf_spur"):
-        setzen(D, p, wid, wartet_auf_spur=None)
-    return True
-
-
 def jobs(D, cfg, p, items, laufend):
     """Jobs des Flows v3 für ein Projekt: neue Sitzungen (Ready for Agent) und nächste Schritte bestehender."""
     out = []
     alle = {i["id"]: lesen(D, p, i["id"]) for i in items}
     in_arbeit = sum(1 for s in alle.values() if s.get("schritt") in ("PLANUNG",) + SPUR_SCHRITTE)
     wip = cfg.get("wip_tickets", 6)
+    umsetzen = []
     for it in items:
         wid, f = it["id"], it["fields"]
         if f.get("Custom.AutonomyLevel") == "Human Only" or wid in laufend:
@@ -177,10 +159,12 @@ def jobs(D, cfg, p, items, laufend):
             D.journal("sitzung_antwort", projekt=p["project"], item=wid, schritt=s.get("schritt"))
         if s["schritt"] == "PLANUNG" and in_arbeit >= wip and not D.has_tag(it, "expedite"):
             continue
-        if s["schritt"] == "UMSETZUNG" and not spur_frei(D, p, wid, alle):
+        if s["schritt"] == "UMSETZUNG":
+            umsetzen.append(it)            # Reihenfolge entscheidet unten (Vorgänger, Bereiche, Board-Rang)
             continue
         out.append(dict(project=p, wid=wid, title=D.title(it), phase="SITZUNG", schritt=s["schritt"],
-                        prio=D.PRIO["SITZUNG"] + (0 if s["schritt"] in ("NACHBESSERN", "UMSETZUNG") else 1)))
+                        prio=D.PRIO["SITZUNG"] + (0 if s["schritt"] == "NACHBESSERN" else 1)))
+    out += reihenfolge(D, p, umsetzen, alle)
     # Abschlussbericht nach dem Merge (das Ticket ist dann nicht mehr unter den offenen Items)
     offen = {i["id"] for i in items}
     for key, m in list(D.read_json("items").items()):
@@ -225,6 +209,87 @@ def uebernehmen(D, p, it):
     s = setzen(D, p, wid, schritt="ANALYSE", seit=D.jetzt_iso(), titel=D.title(it))
     status_setzen(D, p, wid, "Analyse")
     return s
+
+
+def reihenfolge(D, p, kandidaten, alle):
+    """Welche Tickets dürfen jetzt mit der Umsetzung beginnen? In Board-Reihenfolge (Rang; expedite zuerst):
+    1. alle Vorgänger (Abhängigkeiten im Ticket, von der Analyse geplant) sind gemergt;
+    2. kein Ticket mit überschneidenden Bereichen hält seine Spur (Umsetzung bis Merge) – und kein höher eingeordnetes
+       Ticket mit überschneidenden Bereichen wartet davor (es reserviert die Bereiche). So entstehen keine
+       Merge-Konflikte, und die Reihenfolge ist planbar statt Zufall des Starts."""
+    belegt = {w: eigene_bereiche(D, s) for w, s in alle.items() if s.get("spur") and s.get("schritt") in SPUR_SCHRITTE}
+    out = []
+    for it in sorted(kandidaten, key=lambda i: 0 if D.has_tag(i, "expedite") else 1):     # stabil: sonst Board-Rang
+        wid = it["id"]
+        offen = D.offene_vorgaenger(p, it)
+        if offen:
+            if lesen(D, p, wid).get("wartet_auf") != offen:
+                setzen(D, p, wid, wartet_auf=offen)
+                D.set_mem(p, wid, wartet_auf=offen)          # Anzeige im Board (wartet_auf)
+                D.journal("reihenfolge", projekt=p["project"], item=wid, wartet_auf=offen, grund="Vorgänger")
+            continue
+        b = eigene_bereiche(D, lesen(D, p, wid))
+        konflikt = sorted(w for w, bb in belegt.items() if w != wid and b and bb and D.bereiche_ueberlappen(b, bb))
+        if konflikt:
+            if lesen(D, p, wid).get("wartet_auf_spur") != konflikt[0]:
+                setzen(D, p, wid, wartet_auf_spur=konflikt[0])
+                D.set_mem(p, wid, wartet_auf_bereich=konflikt)
+                D.journal("reihenfolge", projekt=p["project"], item=wid, wartet_auf=konflikt, grund="Bereiche")
+            belegt[wid] = b                                   # wartet – reserviert trotzdem vor den nachfolgenden
+            continue
+        if lesen(D, p, wid).get("wartet_auf") or lesen(D, p, wid).get("wartet_auf_spur"):
+            setzen(D, p, wid, wartet_auf=[], wartet_auf_spur=None)
+            D.set_mem(p, wid, wartet_auf=[], wartet_auf_bereich=[])
+        belegt[wid] = b
+        out.append(dict(project=p, wid=wid, title=D.title(it), phase="SITZUNG", schritt="UMSETZUNG",
+                        prio=D.PRIO["SITZUNG"]))
+    return out
+
+
+def ticket_nr(ref):
+    m = re.search(r"(\d+)\s*$", str(ref))
+    return int(m.group(1)) if m else None
+
+
+def vorgaenger_eintragen(D, p, wid, liste, grund="Analyse der Sitzung"):
+    """Von der Analyse geplante Vorgänger als Abhängigkeit im Ticket eintragen (ohne Duplikate und Zyklen)."""
+    nrn = [n for n in (ticket_nr(x) for x in liste or []) if n and n != wid]
+    if not nrn:
+        return []
+    ids = D.ado.offene_item_ids(p["project"])
+    items = D.ado.items(p["project"], ids) if ids else []
+    offen = {i["id"] for i in items}
+    kanten = {}
+    for i in items:
+        for v in D._rel_ids(i, "System.LinkTypes.Dependency-Reverse"):
+            kanten.setdefault(v, set()).add(i["id"])
+    neu = []
+    for v in nrn:
+        if v not in offen or wid in kanten.get(v, set()) or D._erreichbar(wid, v, kanten):
+            continue                    # erledigt/unbekannt, schon verknüpft oder würde einen Zyklus bilden
+        D.ado.vorgaenger_link(p["project"], wid, v, grund)
+        kanten.setdefault(v, set()).add(wid)
+        neu.append(v)
+    if neu:
+        D.journal("vorgaenger", projekt=p["project"], item=wid, vorgaenger=neu)
+    return neu
+
+
+def andere_tickets(D, p, wid):
+    """Kurzliste aller anderen offenen Tickets für die Reihenfolge-Planung in der Analyse."""
+    try:
+        ids = [i for i in D.ado.offene_item_ids(p["project"]) if i != wid][:40]
+        items = D.ado.items(p["project"], ids) if ids else []
+    except Exception:
+        return ""
+    zeilen = []
+    for i in items:
+        s = lesen(D, p, i["id"])
+        vor = D._rel_ids(i, "System.LinkTypes.Dependency-Reverse")
+        zeilen.append(f"- {D.item_ref(p['project'], i['id'])} · {i['fields']['System.State']} · {D.title(i)[:90]}"
+                      + (f" · Bereiche: {', '.join(s.get('bereiche') or [])[:200]}" if s.get("bereiche") else "")
+                      + (f" · Vorgänger: {', '.join(D.item_ref(p['project'], v) for v in vor)}" if vor else ""))
+    return "\n".join(zeilen)
 
 
 # ---------------------------------------------------------------- Fragen und Antworten
@@ -313,7 +378,11 @@ def auftrag(D, cfg, p, wid, s, schritt):
         teile.append(f"## Antwort des Menschen auf deine Frage\n{s['antwort']}\n")
     hinweis = {
         "ANALYSE": "## Jetzt: ANALYSE\nErstelle den Integrationsleitfaden (Ergebnis `text`, `bereiche`). Alle offenen "
-                   "fachlichen Fragen jetzt (`status: frage`).",
+                   "fachlichen Fragen jetzt (`status: frage`).\n\n**Reihenfolge planen:** Prüfe gegen alle anderen offenen "
+                   "Tickets unten, welche vor diesem gemergt sein müssen – weil dieses Ticket darauf aufbaut oder denselben "
+                   "Code bzw. dieselben Verträge ändert. Trage sie in `vorgaenger` ein (Kennungen, z. B. `KUN-12`); begründe "
+                   "im Leitfaden kurz. Nur echte Abhängigkeiten, keine Ketten auf Verdacht.\n\n## Andere offene Tickets\n"
+                   + (andere_tickets(D, p, wid) or "(keine)"),
         "PLANUNG": "## Jetzt: PLANUNG\nErstelle den konkreten Plan (Ergebnis `text` mit Schritten, Dateien, Tests; "
                    "`bereiche` vollständig und konkret).",
         "UMSETZUNG": "## Jetzt: UMSETZUNG\nSetze den Plan um. Kleine Commits auf dem aktuellen Branch, gezielt prüfen "
@@ -400,6 +469,11 @@ def ergebnis_anwenden(D, cfg, p, wid, schritt, e, wt, titel):
     status, text = e.get("status"), str(e.get("text") or "").strip()
     if e.get("bereiche"):
         setzen(D, p, wid, bereiche=[str(b) for b in e["bereiche"]][:40])
+    if e.get("vorgaenger") and schritt in ("ANALYSE", "PLANUNG"):
+        try:
+            vorgaenger_eintragen(D, p, wid, e["vorgaenger"])
+        except Exception as ex:
+            D.log(f"Sitzung AB#{wid}: Vorgänger eintragen {ex!r}")
     if status in ("frage", "blockiert"):
         if text and schritt in ("ANALYSE", "PLANUNG"):
             D.ado.add_comment(p["project"], wid, ("## 🧭 Integrationsleitfaden (Entwurf)\n\n" if schritt == "ANALYSE"
