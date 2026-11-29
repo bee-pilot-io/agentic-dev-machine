@@ -785,7 +785,7 @@ const KACHELN = {
     if (!projekte) {
       quelle = 'Dispatcher'; stand = D.board_stand; projekte = {};
       for (const [p, sp] of Object.entries(D.board || {}))
-        projekte[p] = ['Ready for Agent', 'Planning', 'Active', 'In Review'].map(k => ({ name: k, limit: (D.wip || {})[k] || 0, items: sp[k] || [] }));
+        projekte[p] = ['Ready for Agent', 'Analyse', 'Planning', 'Active', 'In Review'].map(k => ({ name: k, limit: (D.wip || {})[k] || 0, items: sp[k] || [] }));
     }
     if (!Object.keys(projekte).length) return { body: ruhig('📋', D.ado_board_fehler ? t('Board nicht lesbar: {fehler}', { fehler: esc(D.ado_board_fehler) })
       : (D.ado_board ? t('Noch kein Projekt verbunden – Einstellungen → Projekte & Repos.') : t('Noch kein Board-Stand.'))) };
@@ -841,6 +841,7 @@ const KACHELN = {
   } },
   agenten: { get titel() { return t('Laufende Agenten'); }, icon: '🤖', breite: 12, hoehe: 'g', render: d => {
     const SPUR = { 'Planung': 'Planning', 'Plan-Prüfung': 'Planning', 'Umsetzung': 'Active', 'Nacharbeit': 'Active', 'CI': 'Review', 'Review': 'Review',
+      'Sitzung': 'Active', 'Analyse': 'Planning',
       'Ticket-Lotse': 'Lotse', 'Ketten-Analyse': 'Planning' };
     const spuren = (jobs, lotseW, mitProjekt) => {
       const sp = { Planning: [], Active: [], Review: [], Lotse: [] }, host = [];

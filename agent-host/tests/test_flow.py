@@ -57,6 +57,9 @@ class FakeAdo:
 hostlib.Ado = FakeAdo
 import dispatcher as D
 
+# Dieser Test prüft den alten Ablauf (vor Flow v3); er bleibt per Schalter flow: alt erreichbar.
+D.sitzung.aktiv = lambda cfg: False
+
 # Die Szenarien hier verwenden dieselbe PR-Iteration mehrfach. Im Betrieb bringt jede Nacharbeit einen neuen Commit
 # (neue Iteration); der Wettlauf-Schutz (schon bewertete Iteration) wird deshalb vor jedem Szenario zurückgesetzt.
 _job_review = D.job_review

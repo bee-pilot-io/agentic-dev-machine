@@ -187,23 +187,27 @@ Then:
 
 ## 7. Your first story
 
-1. Create an issue (Linear) or user story (ADO) with clear **acceptance criteria**.
-2. Move it to **Ready for Agent**.
-3. **Clarification first:** the planning agent asks **all** open questions at once. If there are any, the ticket goes
-   back to **Backlog** with the label **`klaerung`** and the questions as a comment. Answer either **in the ticket**
-   (e.g. `F1: A`, `F2: recommendation ok`, then **remove the label**) or in the dashboard under **Needs you**, where the
-   questions appear with options and a recommendation – there the label is removed for you. Either way the dispatcher
-   puts the ticket back into planning by itself.
-   After that there are no more questions: the agents decide and document their assumptions in the pull request.
-4. **Build:** implementation → fast PR check → one review (blockers only) → merge. Tickets that touch the same areas run
-   one after another in the same lane (no merge conflicts), all others in parallel (default: 3 lanes). The full test
-   suite runs afterwards on `main`; a red run creates an expedite bug.
-5. The issue always shows state, phase and remaining time.
+Each ticket is worked on by **one agent session** from start to finish – like working with a coding assistant
+yourself, only around the clock and in parallel. The session keeps its context across all steps.
 
-**Tip for 24/7 operation:** prepare many tickets, let the planning ask its questions, answer them in one go – then the
-machine works through the whole batch without you.
+| Column | What the session does |
+|---|---|
+| **Ready for Agent** | You release the ticket (clear acceptance criteria help most). |
+| **Analyse** | Reads ticket, spec and repo and writes an **integration guide** into the ticket: where and how it fits, affected modules, interfaces, risks, test approach. **All open questions are asked here.** |
+| **Planning** | Concrete plan: steps, files, tests and the **areas** it touches. |
+| **In Development** | Implements, commits, runs focused checks; the host pushes and opens the pull request. |
+| **In Review** | Fast PR check + independent review. Findings go **back to the same session**, which fixes them with full context. |
+| **Done** | After the merge the session writes a **final report** into the ticket. |
 
-In Telegram, `/status`, `/pause`, `/weiter`, `/fehler` and `/verlauf <item>` help.
+**Questions:** whenever a session needs a decision (in any column), the ticket gets `needs-human` and the questions
+(F1, F2 … with options and a recommendation) appear in the ticket, in Telegram and in the dashboard under **Needs you**.
+The session **waits** without using a slot. Answer in the dashboard or as a ticket comment – the same session continues
+exactly there. Without open questions the session goes on by itself after the analysis.
+
+**Parallel lanes:** tickets whose areas overlap run one after another (the lane is held from the start of development
+until the merge); all others run in parallel. The full test suite runs afterwards on `main`.
+
+Tickets labelled **`Analyse`** are questions to answer, not code to write – the session answers them in the ticket.
 
 ## 8. More people: users & permissions
 

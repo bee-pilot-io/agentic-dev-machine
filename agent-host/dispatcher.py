@@ -19,6 +19,7 @@ import tempfile
 import threading
 import hostlib
 import analyse
+import sitzung
 from i18n import N_, tr
 import time
 import traceback
@@ -36,14 +37,15 @@ from hostlib import (kurz_fuer_handy, parse_fragen, fragen_nachricht,
                      locked_json, log, notify, pr_link, read_json, send_album, tags_of, usage, Telegram,
                      api_key, claude_env, api_kosten_heute, api_tagesbudget, api_kosten_buchen, api_kosten_aus_ausgabe)
 
-PRIO = {"VORAB": 1, "CI": 1, "REVIEW": 1, "NACHARBEIT": 2, "PLAN_RESUME": 3, "PLANCHECK": 3, "UMSETZUNG": 3, "PLAN_EXPEDITE": 4, "PLAN": 5, "LERNEN": 3, "LOTSE": 2, "NACHTCI": 6, "KETTE": 4, "KONFLIKT": 1, "ANALYSE": 4}
+PRIO = {"VORAB": 1, "CI": 1, "REVIEW": 1, "NACHARBEIT": 2, "PLAN_RESUME": 3, "PLANCHECK": 3, "UMSETZUNG": 3, "PLAN_EXPEDITE": 4, "PLAN": 5, "LERNEN": 3, "LOTSE": 2, "NACHTCI": 6, "KETTE": 4, "KONFLIKT": 1, "ANALYSE": 4, "SITZUNG": 2}
 # Deutsch (Prompts, Kommentare, Log); in Telegram-Texten tr(PHASE_LABEL[phase])
 PHASE_LABEL = {"VORAB": N_("Vorab-Review"), "ANALYSE": N_("Analyse"), "PLAN": N_("Planung"), "PLANCHECK": N_("Plan-Prüfung"), "UMSETZUNG": N_("Umsetzung"),
                "NACHARBEIT": N_("Nacharbeit"), "CI": "CI", "REVIEW": "Review", "LERNEN": N_("Erkenntnisse"),
                "PROZESS": N_("Prozess-Lernen"), "RUECKSCHAU": N_("Rückschau"), "LOTSE": N_("Ticket-Lotse"),
-               "NACHTCI": N_("Nacht-CI"), "KETTE": N_("Ketten-Analyse"), "KONFLIKT": N_("Doku-Konflikt")}
+               "NACHTCI": N_("Nacht-CI"), "KETTE": N_("Ketten-Analyse"), "KONFLIKT": N_("Doku-Konflikt"),
+               "SITZUNG": N_("Sitzung")}
 KIND = {"VORAB": "codex", "ANALYSE": "claude", "PLAN": "claude", "UMSETZUNG": "claude", "NACHARBEIT": "claude", "REVIEW": "codex", "PLANCHECK": "codex",
-        "LERNEN": "codex", "CI": "ci", "LOTSE": "claude", "NACHTCI": "ci", "KETTE": "claude", "KONFLIKT": "git"}
+        "LERNEN": "codex", "CI": "ci", "LOTSE": "claude", "NACHTCI": "ci", "KETTE": "claude", "KONFLIKT": "git", "SITZUNG": "claude"}
 KIND_LABEL = {"claude": "Claude", "codex": "ChatGPT (Codex)", "api": N_("Claude-API (Fallback)")}
 OUTCOMES = ("NO_WORK", "PLANNED", "WAITING_FOR_HUMAN", "BLOCKED", "HANDED_OVER")
 LIMIT_RE = re.compile(r"usage limit|limit reached|rate.?limit|quota|too many requests|5-hour limit|weekly limit|"
@@ -1393,13 +1395,28 @@ def collect(cfg):
                     and pr.get("mergeStatus") == "conflicts" and wid
                     and not pr["sourceRefName"].startswith("refs/heads/agenten/")):
                 it = next((i for i in items if i["id"] == wid), None)
-                if it and allowed(it) and is_host_owned(it):
+                if sitzung.aktiv(cfg) and sitzung.lesen(sys.modules[__name__], p, wid).get("schritt") == "REVIEW":
+                    sitzung.nachbessern(sys.modules[__name__], p, wid, "## Merge-Konflikt mit main\nDas Review ist bestanden, "
+                                        "aber der Branch steht mit `main` in Konflikt. `main` ist eingemischt – Konflikte "
+                                        "fachlich korrekt lösen (beide Seiten erhalten), betroffene Tests, committen.")
+                elif it and allowed(it) and is_host_owned(it):
                     if cfg.get("doku_konflikt_auto", True) and mem(p, wid).get(f"dokukonflikt_pr_{pr['pullRequestId']}") != _head(pr):
                         jobs.append(dict(base, prio=PRIO["KONFLIKT"], phase="KONFLIKT"))   # nur Doku? → selbst lösen
                     else:
                         jobs.append(dict(base, prio=PRIO["NACHARBEIT"], phase="NACHARBEIT", konflikt=True))
 
-        for it in items:
+        # Flow v3: eine Sitzung je Ticket (sitzung.py) ersetzt die Item-Schleife des alten Ablaufs (Plan, Umsetzung,
+        # Nacharbeit, Lotse …). PRs, CI, Review und Merge laufen weiter über die PR-Schleife oben.
+        items_alt = items
+        if sitzung.aktiv(cfg):
+            items_alt = []
+            with running_lock:
+                laufend = {r["job"].get("wid") for r in running.values() if r["job"]["project"]["project"] == p["project"]}
+            try:
+                jobs.extend(sitzung.jobs(sys.modules[__name__], cfg, p, items, laufend))
+            except Exception as e:
+                log(f"Sitzungen {p['project']}: {e!r}")
+        for it in items_alt:
             if (it["fields"]["System.State"] == "New" and cfg.get("klaerung_backlog", True)
                     and mem(p, it["id"]).get("klaerung") and not has_tag(it, KLAERUNG_TAG)):
                 try:
@@ -1492,13 +1509,13 @@ def collect(cfg):
             log(f"Flow-Wächter {p['project']}: {e!r}")
     jobs.extend(nacht_ci_faellig(cfg))
     lotse = read_json("lotse", default={"queue": [], "entscheidungen": []})
-    for lj in lotse.get("queue", []):
+    for lj in ([] if sitzung.aktiv(cfg) else lotse.get("queue", [])):
         p = next((x for x in cfg["projects"] if x["project"] == lj["project"]), None)
         if p:
             jobs.append(dict(project=p, wid=lj["wid"], title=lj.get("title", ""), prio=PRIO["LOTSE"], phase="LOTSE",
                              grund=lj.get("grund", ""), art=lj.get("art", "")))
     status_update(lotse={"warteschlange": lotse.get("queue", []), "entscheidungen": lotse.get("entscheidungen", [])[:10]})
-    if lernen_jetzt(cfg, jobs):
+    if not sitzung.aktiv(cfg) and lernen_jetzt(cfg, jobs):
         for lj in read_json("lernen", default={"queue": []}).get("queue", []):
             p = next((x for x in cfg["projects"] if x["project"] == lj["project"]), None)
             if p:
@@ -1514,7 +1531,7 @@ def collect(cfg):
         spalten = {}
         for i in its:
             st = i["fields"]["System.State"]
-            if st in ("Ready for Agent", "Planning", "Active", "In Review"):   # Ready for Agent: Dashboard im VS-Code-Monitor
+            if st in ("Ready for Agent", "Analyse", "Planning", "Active", "In Review"):   # Ready for Agent: Dashboard im VS-Code-Monitor
                 spalten.setdefault(st, []).append(
                     dict(id=i["id"], titel=i["fields"].get("System.Title", "")[:70],
                          tags=[t for t in tags_of(i) if t in ("blocked", "needs-human", "changes-requested", "expedite")],
@@ -1606,7 +1623,8 @@ def _board_notifications_projekt(cfg, p, all_items):
                           titel=esc(title(it))))
                 push_recent(f"✅ {proj} AB#{wid} gemerged")
                 journal("gemerged", projekt=proj, item=int(wid), runden=m.get("review_round"))
-                queue_lernen(proj, int(wid), title(it))
+                if not (sitzung.aktiv(load_config()) and sitzung.gemerged(sys.modules[__name__], p, int(wid), title(it))):
+                    queue_lernen(proj, int(wid), title(it))
             set_mem(p, int(wid), watching=False)
 
 
@@ -2556,6 +2574,9 @@ def job_ci(cfg, job):
             ado.post_status(p["project"], p["repo_id"], pid, "ci", "failed",
                             "Merge-Konflikt mit main im Code – Konflikt-Nacharbeit", it_id)
             journal("ci_konflikt_nacharbeit", projekt=p["project"], item=wid, pr=pid)
+            if wid and sitzung.aktiv(cfg) and sitzung.nachbessern(sys.modules[__name__], p, wid, "## Merge-Konflikt mit main\n"
+                                                                  "`main` ist eingemischt – Konflikte im Code fachlich korrekt lösen, committen."):
+                return
             if wid:
                 ado.add_comment(p["project"], wid, "**Merge-Konflikt mit `main` (Agent-Host):** Die CI kann `origin/main` "
                                 "nicht einmischen – Konflikt im Code. Nacharbeit: `origin/main` hineinmergen, beide Seiten "
@@ -2591,6 +2612,10 @@ def job_ci(cfg, job):
         return
     ado.post_status(p["project"], p["repo_id"], pr["pullRequestId"], "ci", "failed", desc, it_id)
     if not wid or reason == "stopped":
+        return
+    if sitzung.aktiv(cfg) and sitzung.ci_ergebnis(sys.modules[__name__], p, wid, f"{desc}\n{log_tail(lp, 60)}"):
+        notify(tr("🔴 CI rot · {pr} · {item}\nNacharbeit folgt.", pr=pr_link(p['project'], p['repo'], pr['pullRequestId']),
+                  item=item_link(p['project'], wid)))
         return
     n = mem(p, wid).get("ci_failures", 0) + 1
     set_mem(p, wid, ci_failures=n)
@@ -2821,6 +2846,10 @@ def job_review(cfg, job):
     max_r = cfg.get("max_review_rounds", 3)
     ado.post_status(p["project"], p["repo_id"], pr["pullRequestId"], "review", "failed",
                     f"Nicht bestanden (Runde {rnd})", it_id)
+    if wid and sitzung.aktiv(cfg) and sitzung.review_ergebnis(sys.modules[__name__], cfg, p, wid, pr, verdict, rnd):
+        notify(tr("🔁 Review nicht bestanden (Runde {runde}) · {pr} · {item}\nNacharbeit folgt.", runde=rnd, pr=link,
+                  item=item_link(p['project'], wid)))
+        return
     if wid:
         if verdict != "fail" or rnd >= max_r:
             grund = (f"{rnd} Review-Runden ohne Bestehen" if rnd >= max_r else "Der Review-Agent hat eskaliert")
@@ -3093,7 +3122,7 @@ def _kette_items(items):
 
 
 def kette_faellig(cfg, p, items):
-    if not cfg.get("ketten_analyse", True):
+    if not cfg.get("ketten_analyse", True) or sitzung.aktiv(cfg):
         return None
     offen, vorgaenger = _kette_items(items)
     if not offen:
@@ -4963,7 +4992,8 @@ def run_job(cfg, job):
     try:
         {"VORAB": job_vorab, "CI": job_ci, "REVIEW": job_review, "PLANCHECK": job_plancheck, "LERNEN": job_lernen,
          "LOTSE": job_lotse, "NACHTCI": job_nachtci, "KETTE": job_kette, "KONFLIKT": job_doku_konflikt,
-         "ANALYSE": lambda c, j: analyse.job_analyse(sys.modules[__name__], c, j)}.get(job["phase"], job_claude)(cfg, job)
+         "ANALYSE": lambda c, j: analyse.job_analyse(sys.modules[__name__], c, j),
+         "SITZUNG": lambda c, j: sitzung.job_sitzung(sys.modules[__name__], c, j)}.get(job["phase"], job_claude)(cfg, job)
     except Exception as e:
         fehler = repr(e)[:500]
         k = run_key(job)

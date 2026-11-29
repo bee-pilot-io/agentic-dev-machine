@@ -15,6 +15,9 @@ class FakeAdo:
     def comments(s, *a, **k): return []
 hostlib.Ado = FakeAdo
 import dispatcher as D
+
+# Dieser Test prüft den alten Ablauf (vor Flow v3); er bleibt per Schalter flow: alt erreichbar.
+D.sitzung.aktiv = lambda cfg: False
 cfg = {"projects": [{"project": "SHOP", "repo_id": "r"}], "wip_in_review": 3}
 D.is_limited = lambda k: False
 assert [j["wid"] for j in D.collect(cfg)[0] if j["phase"] == "PLAN"] == [10], "WIP In Review voll → trotzdem planen"

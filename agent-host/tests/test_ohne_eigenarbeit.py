@@ -24,6 +24,9 @@ class FakeAdo(hostlib.AdoFachlich):
 
 hostlib.Ado = FakeAdo
 import dispatcher as D
+
+# Dieser Test prüft den alten Ablauf (vor Flow v3); er bleibt per Schalter flow: alt erreichbar.
+D.sitzung.aktiv = lambda cfg: False
 JOURNAL = []
 D.journal = lambda ereignis, **k: JOURNAL.append((ereignis, k.get("grund")))
 D.notify = lambda *a, **k: None
