@@ -38,6 +38,11 @@ class FakeAdo(hostlib.AdoFachlich):
         return c
     def comments(s, proj, wid, top=20): return KOMMENTARE.get(wid, [])[:top]
     def pr_anlegen(s, *a, **k): LOG.append(("pr", a[2], a[4])); return 77
+    def offene_item_ids(s, proj): return [w for w, i in ITEMS.items() if i["fields"]["System.State"] not in ("Closed", "Removed")]
+    def items(s, proj, ids): return [ITEMS[w] for w in ids if w in ITEMS]
+    def vorgaenger_link(s, proj, nach, vor, grund=""):
+        LOG.append(("vorgaenger", nach, vor))
+        ITEMS[nach]["relations"].append({"rel": "System.LinkTypes.Dependency-Reverse", "url": f"x/{vor}"})
     def board_spalte(s, *a): pass
 
 
@@ -107,16 +112,35 @@ lauf({"status": "weiter", "text": "Plan", "bereiche": ["src/import"]})
 S.job_sitzung(D, cfg, {"project": P, "wid": 1, "schritt": "PLANUNG", "title": "T1"})
 assert S.lesen(D, P, 1)["schritt"] == "UMSETZUNG" and "BEREICHE: src/import" in KOMMENTARE[1][0]["text"]
 
-# 5) Konfliktfreie Spuren: Zwei wartende Tickets mit überlappenden Bereichen blockieren sich nicht gegenseitig; hat
-#    Ticket 1 seine Umsetzung begonnen (Spur belegt), wartet Ticket 2 bis zum Merge
+# 5) Reihenfolge der Umsetzung: überlappende Bereiche → Board-Rang entscheidet (keine gegenseitige Blockade, kein Zufall);
+#    eine belegte Spur (Umsetzung bis Merge) hält höher eingeordnete Tickets ebenfalls zurück; offene Vorgänger halten an
 ITEMS[2] = it(2, "Active")
 S.setzen(D, P, 2, schritt="UMSETZUNG", bereiche=["src/import/csv"])
 jobs = S.jobs(D, cfg, P, [ITEMS[1], ITEMS[2]], set())
-assert sorted(j["wid"] for j in jobs) == [1, 2], jobs
-S.setzen(D, P, 1, spur=True)
-jobs = S.jobs(D, cfg, P, [ITEMS[1], ITEMS[2]], set())
 assert [j["wid"] for j in jobs] == [1] and S.lesen(D, P, 2)["wartet_auf_spur"] == 1, jobs
-S.setzen(D, P, 1, spur=False)
+jobs = S.jobs(D, cfg, P, [ITEMS[2], ITEMS[1]], set())            # Rang umgekehrt → Ticket 2 zuerst
+assert [j["wid"] for j in jobs] == [2] and S.lesen(D, P, 1)["wartet_auf_spur"] == 2, jobs
+S.setzen(D, P, 2, spur=True, schritt="REVIEW")                     # Ticket 2 im Review: Spur bis zum Merge belegt
+jobs = S.jobs(D, cfg, P, [ITEMS[1], ITEMS[2]], set())
+assert jobs == [] and S.lesen(D, P, 1)["wartet_auf_spur"] == 2, jobs
+S.setzen(D, P, 2, spur=False, schritt="UMSETZUNG", bereiche=["docs"])
+ITEMS[9] = it(9, "In Review")
+ITEMS[2]["relations"].append({"rel": "System.LinkTypes.Dependency-Reverse", "url": "x/9"})
+jobs = S.jobs(D, cfg, P, [ITEMS[1], ITEMS[2]], set())
+assert [j["wid"] for j in jobs] == [1] and S.lesen(D, P, 2)["wartet_auf"] == [9], jobs   # Vorgänger 9 nicht gemergt
+ITEMS[9]["fields"]["System.State"] = "Closed"
+jobs = S.jobs(D, cfg, P, [ITEMS[1], ITEMS[2]], set())
+assert sorted(j["wid"] for j in jobs) == [1, 2] and S.lesen(D, P, 2)["wartet_auf"] == [], jobs
+S.setzen(D, P, 2, schritt="PLANUNG")
+
+# 5b) Analyse plant die Reihenfolge: Vorgänger werden eingetragen – nur offene, ohne Duplikat und ohne Zyklus
+ITEMS[7] = it(7, "Ready for Agent")
+ITEMS[8] = it(8, "Planning")
+ITEMS[8]["relations"].append({"rel": "System.LinkTypes.Dependency-Reverse", "url": "x/7"})   # 8 wartet auf 7
+assert S.vorgaenger_eintragen(D, P, 7, ["AB#8", "AB#9", "AB#7", "3"]) == [], LOG[-3:]          # Zyklus/erledigt/selbst
+assert S.vorgaenger_eintragen(D, P, 8, ["AB#2"]) == [2] and ("vorgaenger", 8, 2) in LOG
+assert S.vorgaenger_eintragen(D, P, 8, ["AB#2"]) == []                                          # schon verknüpft
+assert "AB#2 · Active · T2" in S.andere_tickets(D, P, 7)
 
 # 6) Umsetzung → Push, PR, In Review
 GIT = []
