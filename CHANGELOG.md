@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.0 – 2026-11-29
+- Flow v3: plan the order of all tickets to avoid merge conflicts
+- Flow v3: one agent session per ticket
+
 ## 2.2.2 – 2026-11-28
 - Unstick "In Review" with requested changes; full CI time limit is not a failure
 
