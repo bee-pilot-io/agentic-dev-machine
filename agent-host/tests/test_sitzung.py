@@ -50,7 +50,8 @@ hostlib.Ado = FakeAdo
 import dispatcher as D
 import sitzung as S
 D.notify = lambda *a, **k: LOG.append(("notify", a[0][:40]))
-D.board_spalte = lambda *a: None
+SPALTEN = []
+D.board_spalte = lambda p, wid, name: SPALTEN.append((wid, name))
 D.agent_id = lambda r: "dev-agent/host-test"
 P = {"project": "SHOP", "repo_id": "r", "repo": "acme/shop", "path": "/nicht-da"}
 cfg = {"timeouts_min": {"PLAN": 5, "UMSETZUNG": 5, "NACHARBEIT": 5}, "max_review_rounds": 2}
@@ -111,6 +112,7 @@ assert KOMMENTARE[1][0]["text"].startswith("## 🧭 Integrationsleitfaden")
 lauf({"status": "weiter", "text": "Plan", "bereiche": ["src/import"]})
 S.job_sitzung(D, cfg, {"project": P, "wid": 1, "schritt": "PLANUNG", "title": "T1"})
 assert S.lesen(D, P, 1)["schritt"] == "UMSETZUNG" and "BEREICHE: src/import" in KOMMENTARE[1][0]["text"]
+assert SPALTEN[-1] == (1, "Planned")               # geplant, Umsetzung noch nicht gestartet (z. B. wartet auf Vorgänger)
 
 # 5) Reihenfolge der Umsetzung: überlappende Bereiche → Board-Rang entscheidet (keine gegenseitige Blockade, kein Zufall);
 #    eine belegte Spur (Umsetzung bis Merge) hält höher eingeordnete Tickets ebenfalls zurück; offene Vorgänger halten an
@@ -153,6 +155,7 @@ def git(path, *args, check=True, timeout=600):
 D.git = git
 lauf({"status": "weiter", "text": "Umgesetzt", "pr_titel": "Import", "annahmen": ["CSV mit Semikolon"]})
 S.job_sitzung(D, cfg, {"project": P, "wid": 1, "schritt": "UMSETZUNG", "title": "T1"})
+assert (1, "In Development") in SPALTEN, SPALTEN   # Karte wandert beim Start der Umsetzung aus „Planned“
 s = S.lesen(D, P, 1)
 assert s["schritt"] == "REVIEW" and s["pr"] == 77 and ITEMS[1]["fields"]["System.State"] == "In Review"
 assert any(a[0] == "push" for a in GIT) and ("pr", "feature/AB1-t1", "AB#1 Import") in LOG

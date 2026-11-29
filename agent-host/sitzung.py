@@ -432,6 +432,8 @@ def job_sitzung(D, cfg, job):
     if schritt in ("UMSETZUNG", "NACHBESSERN"):
         D.main_einmischen(wt)
         setzen(D, p, wid, spur=True)          # Spur belegt bis zum Merge (spur_frei)
+    if schritt == "UMSETZUNG":                # „Planned“ = geplant und wartet; jetzt wird wirklich entwickelt
+        status_setzen(D, p, wid, "Active", "In Development")
     ergebnis_datei(D, p, wid).unlink(missing_ok=True)
     modell = (cfg.get("sitzung_modell") or {}).get(schritt) or MODELL[schritt]
     effort = (cfg.get("sitzung_effort") or {}).get(schritt) or EFFORT[schritt]
