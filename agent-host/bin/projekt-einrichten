@@ -184,10 +184,12 @@ def main():
            **({"bereich": erg.get("bereich", bereich), "bereich_unter": True} if bereich else {}),
            "org": a.org, "repo": a.repo,
            "repo_id": erg["repo_id"], "path": f"~/work/{a.projekt}/{a.repo}", "ci": alt.get("ci", a.ci),
-           "mode": alt.get("mode", "observe"), "regelwerk": "zentral", "mensch_reviewer_id": alt.get("mensch_reviewer_id", me),
+           "mode": alt.get("mode", "observe"), "regelwerk": alt.get("regelwerk", "zentral"),
+           "mensch_reviewer_id": alt.get("mensch_reviewer_id", me),
            "wissen_item": erg.get("wissen_item", alt.get("wissen_item")),
            "telegram": {"token_datei": f"~/.config/telegram/{a.projekt}.token",
                         "chat_ids": (alt.get("telegram") or {}).get("chat_ids") or (host.get("telegram") or {}).get("chat_ids", [])}}
+    neu = {**alt, **neu}            # eigene Einstellungen der bestehenden Projektdatei bleiben erhalten (idempotent)
     f = projektdatei(a)
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text("# Rechner-Konfiguration (nur auf diesem Rechner). Keine Zugangsdaten – nur Pfade zu Dateien.\n"
@@ -335,10 +337,11 @@ def linear_einrichten(a):
     alt = lies_projektdatei(a)
     neu = {"project": a.projekt, "tracker": "linear", "linear_team": team, "repo": repo, "repo_id": repo,
            "path": f"~/work/{a.projekt}/{name}", "ci": alt.get("ci", a.ci), "mode": alt.get("mode", "observe"),
-           "regelwerk": "zentral", "mensch_reviewer_id": a.reviewer or alt.get("mensch_reviewer_id"),
+           "regelwerk": alt.get("regelwerk", "zentral"), "mensch_reviewer_id": a.reviewer or alt.get("mensch_reviewer_id"),
            "telegram": {"token_datei": f"~/.config/telegram/{a.projekt}.token",
                         "chat_ids": (alt.get("telegram") or {}).get("chat_ids") or (host.get("telegram") or {}).get("chat_ids", [])}}
     neu = {k: v for k, v in neu.items() if v is not None}
+    neu = {**alt, **neu}            # eigene Einstellungen der bestehenden Projektdatei bleiben erhalten (idempotent)
     f = projektdatei(a)
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text("# Rechner-Konfiguration (nur auf diesem Rechner). Keine Zugangsdaten – nur Pfade zu Dateien.\n"
